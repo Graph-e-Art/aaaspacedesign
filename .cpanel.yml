@@ -4,6 +4,8 @@
 deployment:
   tasks:
     - export DEPLOYPATH=$HOME/public_html/
+    # Rebuild the Vite bundle so source changes (for example the WhatsApp number in src/) reach the live site. The build log is written to $HOME/build-deploy.log.
+    - (command -v pnpm >/dev/null 2>&1 && pnpm install && pnpm run build || (command -v npm >/dev/null 2>&1 && npm install --no-audit --no-fund && npm run build); echo BUILD_EXIT=$?) > $HOME/build-deploy.log 2>&1; ls -l assets/index-2.js dist/index.html >> $HOME/build-deploy.log 2>&1; true
     - /bin/cp -R dist/. $DEPLOYPATH
     - /bin/cp index-3.html $DEPLOYPATH
     - /bin/cp -R assets/. $DEPLOYPATH/assets/
