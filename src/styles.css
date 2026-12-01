@@ -909,7 +909,7 @@
 .client-row .client-tag:hover,.client-row .client-tag:focus-visible{background:#f1eee8;color:#8a5a44}
 .client-row .client-tag:focus-visible{outline:2px solid #8a5a44;outline-offset:-3px}
 .client-row .client-tag span{min-height:0;padding:0;color:inherit}
-.client-projects-lightbox{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:22px;background:rgba(28,28,28,.76);overflow:auto}
+.client-projects-lightbox{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:22px;background:rgba(28,28,28,.76);overflow:auto}
 .client-projects-panel{width:min(1040px,100%);max-height:calc(100dvh - 44px);overflow:auto;padding:32px;background:#fbfaf7;box-shadow:0 18px 55px #0006}
 .client-projects-header{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding-bottom:22px;border-bottom:1px solid #e8ded4}
 .client-projects-header h2{margin:0 0 10px;color:#242321;font-family:Georgia,'Times New Roman',serif;font-size:clamp(34px,5vw,56px);font-weight:500;line-height:1;letter-spacing:-.045em}
