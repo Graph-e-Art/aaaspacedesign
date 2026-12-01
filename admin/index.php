@@ -477,7 +477,11 @@ function whatsapp_url(string $phone, string $name): string {
 .work-tag-dropdown-panel .tag-choice-grid{gap:3px;padding:4px}
 .work-tag-picker .tag-choice{min-height:26px;gap:7px;padding:4px 7px;line-height:1.2}
 .work-tag-picker .tag-choice input{flex-basis:15px;width:15px;height:15px;margin-top:0}
-@media(max-width:650px){.work-tag-picker{width:100%;max-width:none}.dashboard-tabs a{flex:1;justify-content:center}.client-tag-row{grid-template-columns:1fr;gap:10px}.client-tag-row .client-tag-form{grid-template-columns:minmax(0,1fr) auto}.client-tag-row>.field{padding:14px}.client-tag-row .client-tag-form button{width:auto}}
+.project-form-top-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.project-form-top-grid .project-date-featured-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.project-form-top-grid .work-tag-picker{width:auto;max-width:none}
+.project-form-actions .project-status-field{min-width:180px;max-width:240px;margin:0}
+@media(max-width:650px){.project-form-top-grid{grid-template-columns:1fr}.work-tag-picker{width:100%;max-width:none}.dashboard-tabs a{flex:1;justify-content:center}.client-tag-row{grid-template-columns:1fr;gap:10px}.client-tag-row .client-tag-form{grid-template-columns:minmax(0,1fr) auto}.client-tag-row>.field{padding:14px}.client-tag-row .client-tag-form button{width:auto}}
 </style><style>
 .admin-brand{margin:0 0 5px;color:#817e79;font-family:'Orbitron',sans-serif;font-size:13px;font-weight:500;letter-spacing:.08em}
 .dashboard-tabs a.return-home{color:#665849;background:#f4f0ea}
@@ -577,6 +581,7 @@ function whatsapp_url(string $phone, string $name): string {
     <?php endif; ?>
     <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
     <?php $featuredOrderValue = $isEditingProject ? (string)($editingProject['featured_order'] ?? '') : (string)($_POST['featured_order'] ?? ''); ?>
+    <div class="project-form-top-grid">
     <div class="project-date-featured-grid">
       <label class="field">Year<input name="year" type="number" min="2000" max="2200" value="<?= h((string)($editingProject['year'] ?? date('Y'))) ?>" required></label>
       <label class="field">Month
@@ -595,6 +600,7 @@ function whatsapp_url(string $phone, string $name): string {
         </select>
         <span id="featured-position-help" class="sr-only">Choose one of five homepage slots. Each slot can hold one published project.</span>
       </label>
+    </div>
     </div>
     <fieldset class="tag-picker work-tag-picker" aria-describedby="work-tags-help">
       <legend>Work-type tags</legend>
@@ -615,17 +621,9 @@ function whatsapp_url(string $phone, string $name): string {
         </div>
       </details>
     </fieldset>
+    </div>
     <label class="field">Title<input name="title" required maxlength="180" placeholder="Example: Karachi office fit-out" value="<?= h((string)($editingProject['title'] ?? '')) ?>"></label>
     <label class="field">Description<textarea name="description" required maxlength="2000" placeholder="Short project summary for the public archive"><?= h((string)($editingProject['description'] ?? '')) ?></textarea></label>
-    <?php if ($isEditingProject): ?>
-      <label class="field">Status
-        <select name="status" required>
-          <?php foreach (['Published', 'Archived', 'Draft'] as $projectStatus): ?>
-            <option value="<?= h($projectStatus) ?>" <?= ($editingProject['status'] ?? 'Published') === $projectStatus ? 'selected' : '' ?>><?= h($projectStatus) ?></option>
-          <?php endforeach; ?>
-        </select>
-      </label>
-    <?php endif; ?>
     <div class="media-builder">
       <div class="media-builder-head"><div><strong>Project media</strong><span class="muted media-builder-hint">Preview appears beside each link.</span></div><button type="button" class="add-media" data-action="add-media">+ Add image URL or Video URL</button></div>
       <div id="media-rows">
@@ -647,6 +645,15 @@ function whatsapp_url(string $phone, string $name): string {
       </div>
     </div>
     <div class="project-form-actions">
+      <?php if ($isEditingProject): ?>
+        <label class="field project-status-field">Status
+          <select name="status" required>
+            <?php foreach (['Published', 'Archived', 'Draft'] as $projectStatus): ?>
+              <option value="<?= h($projectStatus) ?>" <?= ($editingProject['status'] ?? 'Published') === $projectStatus ? 'selected' : '' ?>><?= h($projectStatus) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+      <?php endif; ?>
       <button type="submit"><?= $isEditingProject ? 'Save changes' : 'Publish project' ?></button>
       <?php if ($isEditingProject): ?><a href="?tab=projects" class="edit-cancel">Cancel</a><?php endif; ?>
     </div>
