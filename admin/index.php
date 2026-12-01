@@ -782,7 +782,7 @@ function whatsapp_url(string $phone, string $name): string {
       <button type="submit" name="save_mode" value="draft" class="secondary-action">Save Draft</button>
       <?php if ($isEditingProject): ?>
         <button type="submit" name="project_action" value="archive" class="secondary-action">Archive</button>
-        <button type="submit" name="project_action" value="remove" class="danger-action" data-confirm-remove>Remove</button>
+        <button type="submit" name="project_action" value="remove" class="danger-action" data-confirm-remove>Delete</button>
       <?php endif; ?>
       <a href="?tab=projects" class="edit-cancel">Cancel</a>
     </div>

@@ -218,7 +218,7 @@ function initializeProjectEntryControls() {
   }
   document.querySelectorAll('[data-confirm-remove]').forEach((button) => {
     button.addEventListener('click', (event) => {
-      if (!window.confirm('Remove this project and all its media permanently?')) event.preventDefault()
+      if (!window.confirm('Delete this project and all its media permanently?')) event.preventDefault()
     })
   })
 }
