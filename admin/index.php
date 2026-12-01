@@ -469,13 +469,15 @@ function whatsapp_url(string $phone, string $name): string {
 .client-tag-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.85fr);align-items:end;gap:14px;margin:18px 0}
 .client-tag-row .client-tag-form{height:100%;box-sizing:border-box;margin:0}
 .client-tag-row>.field{align-self:stretch;align-content:end;padding:16px;background:#fff;border:1px solid #e6dfd3}
-.work-tag-picker{gap:6px;padding:12px}
-.tag-picker-help{margin:0 0 5px;line-height:1.35}
-.work-tag-dropdown-panel{gap:4px;padding:7px}
-.work-tag-group>summary{min-height:34px;padding:8px 10px}
-.work-tag-dropdown-panel .tag-choice-grid{gap:5px;padding:6px}
-.work-tag-picker .tag-choice{min-height:32px;gap:8px;padding:6px 9px;line-height:1.25}
-@media(max-width:650px){.dashboard-tabs a{flex:1;justify-content:center}.client-tag-row{grid-template-columns:1fr;gap:10px}.client-tag-row .client-tag-form{grid-template-columns:minmax(0,1fr) auto}.client-tag-row>.field{padding:14px}.client-tag-row .client-tag-form button{width:auto}}
+.work-tag-picker{width:50%;max-width:600px;box-sizing:border-box;gap:5px;padding:10px}
+.tag-picker-help{margin:0 0 4px;line-height:1.25}
+.work-tag-dropdown>summary{min-height:32px;padding:7px 10px}
+.work-tag-dropdown-panel{gap:3px;padding:5px}
+.work-tag-group>summary{min-height:28px;padding:6px 9px}
+.work-tag-dropdown-panel .tag-choice-grid{gap:3px;padding:4px}
+.work-tag-picker .tag-choice{min-height:26px;gap:7px;padding:4px 7px;line-height:1.2}
+.work-tag-picker .tag-choice input{flex-basis:15px;width:15px;height:15px;margin-top:0}
+@media(max-width:650px){.work-tag-picker{width:100%;max-width:none}.dashboard-tabs a{flex:1;justify-content:center}.client-tag-row{grid-template-columns:1fr;gap:10px}.client-tag-row .client-tag-form{grid-template-columns:minmax(0,1fr) auto}.client-tag-row>.field{padding:14px}.client-tag-row .client-tag-form button{width:auto}}
 </style><style>
 .admin-brand{margin:0 0 5px;color:#817e79;font-family:'Orbitron',sans-serif;font-size:13px;font-weight:500;letter-spacing:.08em}
 .dashboard-tabs a.return-home{color:#665849;background:#f4f0ea}
