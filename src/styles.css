@@ -1772,12 +1772,12 @@
   }
   .nav-wrap .nav { order: 2; }
   .nav-wrap .menu-toggle {
-    order: 3;
+    order: 4;
     flex: 0 0 36px;
     margin-left: 0;
   }
   .nav-wrap .header-actions {
-    order: 4;
+    order: 3;
     flex: 0 0 36px;
     gap: 0;
     margin-left: 0;
