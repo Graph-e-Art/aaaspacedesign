@@ -148,6 +148,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
         }
     }
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['project_action'] ?? '') === 'archive') {
+    $projectId = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+    if (!hash_equals($csrfToken, (string)($_POST['csrf_token'] ?? ''))) {
+        $projectError = 'This form expired. Reload the page and try again.';
+    } elseif (!$projectId) {
+        $projectError = 'Project could not be found.';
+    } else {
+        try {
+            $archive = $pdo->prepare("UPDATE projects SET status = 'Archived', featured_order = NULL WHERE id = :id");
+            $archive->execute([':id' => $projectId]);
+            header('Location: /admin/?tab=projects&project_saved=archived');
+            exit;
+        } catch (Throwable $error) {
+            error_log('Admin project archive failed: ' . $error->getMessage());
+            $projectError = 'Project could not be archived.';
+        }
+    }
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['project_action'] ?? '') === 'remove') {
+    $projectId = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+    if (!hash_equals($csrfToken, (string)($_POST['csrf_token'] ?? ''))) {
+        $projectError = 'This form expired. Reload the page and try again.';
+    } elseif (!$projectId) {
+        $projectError = 'Project could not be found.';
+    } else {
+        try {
+            $pdo->beginTransaction();
+            foreach (['project_media', 'project_work_tags', 'project_clients'] as $table) {
+                $delete = $pdo->prepare("DELETE FROM {$table} WHERE project_id = :project_id");
+                $delete->execute([':project_id' => $projectId]);
+            }
+            $deleteProject = $pdo->prepare('DELETE FROM projects WHERE id = :id');
+            $deleteProject->execute([':id' => $projectId]);
+            $pdo->commit();
+            header('Location: /admin/?tab=projects&project_saved=removed');
+            exit;
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            error_log('Admin project removal failed: ' . $error->getMessage());
+            $projectError = 'Project could not be removed.';
+        }
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'create_client') {
     $clientName = trim((string)($_POST['client_name'] ?? ''));
     $clientSlug = trim((string)preg_replace('/[^a-z0-9]+/i', '-', strtolower($clientName)), '-');
@@ -253,7 +296,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
         }
     }
 }
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'update_project') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'update_project' && empty($_POST['project_action'])) {
     $projectId = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
     $clientIdInput = trim((string)($_POST['client_id'] ?? ''));
     $clientId = $clientIdInput === '' ? null : filter_var($clientIdInput, FILTER_VALIDATE_INT);
@@ -470,6 +513,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['
     $selectedClientId = !empty($editingProject['client_id']) ? (int)$editingProject['client_id'] : null;
 }
 if (($_GET['project_saved'] ?? '') === 'updated') { $projectMessage = 'Project updated successfully.'; }
+if (($_GET['project_saved'] ?? '') === 'archived') { $projectMessage = 'Project archived successfully.'; }
+if (($_GET['project_saved'] ?? '') === 'removed') { $projectMessage = 'Project removed successfully.'; }
 $rows = [];
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'update') {
@@ -573,6 +618,7 @@ function whatsapp_url(string $phone, string $name): string {
 .client-edit-actions .client-edit-cancel{border-color:#ded8d2;background:#fff;color:#665849}
 .client-edit-actions button:focus-visible{outline:2px solid #8a5a44;outline-offset:3px}
 @media(max-width:650px){.client-tag-row>.client-picker-field{padding:0}.client-picker-panel{max-height:210px}.client-edit-form{padding:20px}}
+.project-entry-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:24px}.project-entry-heading h2{margin:0;font-size:20px}.project-entry-toggle{padding:9px 14px;border:1px solid #d8cec5;background:#fff;color:#665849;font-weight:700;cursor:pointer}.project-entry-toggle:hover{border-color:#665849;background:#f8f5f0}.project-form.is-collapsed{display:none}.project-status-text{display:inline-flex;align-items:center;min-height:42px;padding:0 4px;color:#665849;font-size:12px}.project-status-text strong{margin-left:5px;color:#3d3a35}.project-form-actions .danger-action{background:#9b2727}.project-form-actions .danger-action:hover,.project-form-actions .danger-action:focus-visible{background:#7d1e1e}
 .featured-slot-manager{margin:18px 0 22px;padding:18px;background:#f8f5f0;border:1px solid #e6dfd3}.featured-slot-manager h3{margin:0 0 6px;font-size:18px}.featured-slot-manager p{margin:0 0 14px;color:#736c63;line-height:1.5;font-size:12px}.featured-slot-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.featured-slot-field{display:grid;gap:7px;color:#665849;font-size:12px;font-weight:700}.featured-slot-field select{width:100%;min-width:0;padding:10px;border:1px solid #e6dfd3;background:#fff;color:#3d3a35;font:inherit}.featured-slot-actions{display:flex;align-items:center;gap:12px;margin-top:14px}.featured-slot-actions button{padding:11px 16px;border:0;background:#3d3a35;color:#fff;font-weight:700;cursor:pointer}.featured-slot-actions button:hover{background:#665849}.featured-slot-manager .success-message,.featured-slot-manager .error{margin:0 0 12px}@media(max-width:900px){.featured-slot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.featured-slot-grid{grid-template-columns:1fr}.featured-slot-actions{align-items:stretch;flex-direction:column}.featured-slot-actions button{width:100%}}
 </style></head><body><main class="wrap"><header class="top"><div><p class="admin-brand">AA Associate</p><h1>AA Dashboard</h1></div><a class="logout" href="?logout=1">Log out</a></header><nav class="dashboard-tabs" aria-label="Dashboard sections"><a class="return-home" href="/">Return to Home</a><a class="<?= $activeTab === 'messages' ? 'active' : '' ?>" href="?tab=messages">User Messages</a><a class="<?= $activeTab === 'projects' ? 'active' : '' ?>" href="?tab=projects">Projects Submit</a></nav><?php if ($activeTab === 'projects'): ?>
 <?php $isEditingProject = !empty($editingProject); ?>
@@ -655,6 +701,7 @@ function whatsapp_url(string $phone, string $name): string {
   </dialog>
   <?php if ($projectMessage): ?><p class="success-message" role="status"><?= h($projectMessage) ?></p><?php endif; ?>
   <?php if ($projectError): ?><p class="error" role="alert"><?= h($projectError) ?></p><?php endif; ?>
+  <div class="project-entry-heading"><h2>Project Entry</h2><button type="button" class="project-entry-toggle" data-project-entry-toggle aria-expanded="true">Hide</button></div>
   <form method="post" class="project-form" id="project-entry-form">
     <input type="hidden" name="action" value="<?= $isEditingProject ? 'update_project' : 'create_project' ?>">
     <input type="hidden" name="tab" value="projects">
@@ -726,17 +773,13 @@ function whatsapp_url(string $phone, string $name): string {
       </div>
     </div>
     <div class="project-form-actions">
-      <?php if ($isEditingProject): ?>
-        <label class="field project-status-field">Status
-          <select name="status" required>
-            <?php foreach (['Published', 'Archived', 'Draft'] as $projectStatus): ?>
-              <option value="<?= h($projectStatus) ?>" <?= ($editingProject['status'] ?? 'Published') === $projectStatus ? 'selected' : '' ?>><?= h($projectStatus) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </label>
-      <?php endif; ?>
+      <div class="project-status-text">Status: <strong><?= h($isEditingProject ? (string)($editingProject['status'] ?? 'Published') : 'New project') ?></strong></div>
       <button type="submit" name="save_mode" value="publish">Publish project</button>
       <button type="submit" name="save_mode" value="draft" class="secondary-action">Save Draft</button>
+      <?php if ($isEditingProject): ?>
+        <button type="submit" name="project_action" value="archive" class="secondary-action">Archive</button>
+        <button type="submit" name="project_action" value="remove" class="danger-action" data-confirm-remove>Remove</button>
+      <?php endif; ?>
       <a href="?tab=projects" class="edit-cancel">Cancel</a>
     </div>
   </form>

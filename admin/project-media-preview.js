@@ -206,10 +206,27 @@ function initializeProjectListThumbnails() {
   })
 }
 
+function initializeProjectEntryControls() {
+  const form = document.getElementById('project-entry-form')
+  const toggle = document.querySelector('[data-project-entry-toggle]')
+  if (form && toggle) {
+    toggle.addEventListener('click', () => {
+      const collapsed = form.classList.toggle('is-collapsed')
+      toggle.setAttribute('aria-expanded', String(!collapsed))
+      toggle.textContent = collapsed ? 'Show' : 'Hide'
+    })
+  }
+  document.querySelectorAll('[data-confirm-remove]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      if (!window.confirm('Remove this project and all its media permanently?')) event.preventDefault()
+    })
+  })
+}
 function initializeAdminPage() {
   initializeProjectMediaPreviews()
   initializeWorkTagDropdown()
   initializeProjectListThumbnails()
+  initializeProjectEntryControls()
 }
 
 if (typeof document !== 'undefined') {
