@@ -580,6 +580,8 @@ function whatsapp_url(string $phone, string $name): string {
 .work-tag-picker .tag-choice{min-height:26px;gap:7px;padding:4px 7px;line-height:1.2}
 .work-tag-picker .tag-choice input{flex-basis:15px;width:15px;height:15px;margin-top:0}
 .project-form-top-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.project-form-top-grid>.project-form-intro,.project-form-top-grid>.client-tag-row{grid-column:1/-1}
+.project-form-top-grid>.client-tag-row{margin:0}
 .project-form-top-grid .project-date-featured-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .project-form-top-grid .work-tag-picker{width:auto;max-width:none}
 .project-form-actions .project-status-field{min-width:180px;max-width:240px;margin:0}
@@ -623,47 +625,6 @@ function whatsapp_url(string $phone, string $name): string {
 </style></head><body><main class="wrap"><header class="top"><div><p class="admin-brand">AA Associate</p><h1>AA Dashboard</h1></div><a class="logout" href="?logout=1">Log out</a></header><nav class="dashboard-tabs" aria-label="Dashboard sections"><a class="return-home" href="/">Return to Home</a><a class="<?= $activeTab === 'messages' ? 'active' : '' ?>" href="?tab=messages">User Messages</a><a class="<?= $activeTab === 'projects' ? 'active' : '' ?>" href="?tab=projects">Projects Submit</a></nav><?php if ($activeTab === 'projects'): ?>
 <?php $isEditingProject = !empty($editingProject); ?>
 <section class="project-manager">
-  <div>
-    <p class="muted">Project archive</p>
-    <h2><?= $isEditingProject ? 'Edit project entry' : 'Publish a new project' ?></h2>
-    <p class="muted">Content saves to MySQL. No Git commit is created for content-only updates.</p>
-  </div>
-  <?php if ($clientMessage): ?><p class="success-message"><?= h($clientMessage) ?></p><?php endif; ?>
-  <?php if ($clientError): ?><p class="error"><?= h($clientError) ?></p><?php endif; ?>
-  <div class="client-tag-row">
-    <form method="post" class="client-tag-form">
-      <input type="hidden" name="tab" value="projects">
-      <input type="hidden" name="action" value="create_client">
-      <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
-      <label class="field">Add new client tag<input name="client_name" required maxlength="180" placeholder="Enter a new client name"></label>
-      <button type="submit">Add client</button>
-    </form>
-<?php
-      $selectedClientName = '';
-      foreach ($clientRows as $client) {
-          if ($selectedClientId === (int)$client['id']) { $selectedClientName = (string)$client['name']; break; }
-      }
-      ?>
-      <label class="field client-picker-field">Client tag
-        <input type="hidden" id="client-id-value" name="client_id" form="project-entry-form" data-require-client="<?= $isEditingProject ? 'false' : 'true' ?>" value="<?= $selectedClientId === null ? '' : (int)$selectedClientId ?>">
-        <details class="client-picker" data-client-picker>
-          <summary><span data-client-picker-label><?= $selectedClientName !== '' ? h($selectedClientName) : ($isEditingProject ? 'Unassigned' : 'Select a client') ?></span></summary>
-          <div class="client-picker-panel" role="group" aria-label="Select or edit a client tag">
-            <?php if ($isEditingProject): ?><div class="client-picker-option"><button type="button" class="client-picker-select" data-client-select data-client-id="" data-client-name="Unassigned">Unassigned</button></div><?php endif; ?>
-            <?php foreach ($clientRows as $client): ?>
-              <div class="client-picker-option">
-                <button type="button" class="client-picker-select" data-client-select data-client-id="<?= (int)$client['id'] ?>" data-client-name="<?= h((string)$client['name']) ?>"><?= h((string)$client['name']) ?></button>
-                <button type="button" class="client-picker-edit" data-client-edit data-client-id="<?= (int)$client['id'] ?>" data-client-name="<?= h((string)$client['name']) ?>" aria-label="Edit spelling for <?= h((string)$client['name']) ?>">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
-                </button>
-              </div>
-            <?php endforeach; ?>
-            <?php if (!$clientRows): ?><p class="client-picker-empty">Add a client tag first.</p><?php endif; ?>
-          </div>
-        </details>
-        <span class="client-picker-required" data-client-picker-error hidden>Select a client tag before saving this project.</span>
-      </label>
-  </div>
   <section class="featured-slot-manager" aria-labelledby="featured-slot-title">
     <h3 id="featured-slot-title">Homepage feature slots</h3>
     <p>Assign published projects to all five Portfolio slots here. Empty slot stays Not featured.</p>
@@ -688,6 +649,8 @@ function whatsapp_url(string $phone, string $name): string {
       <div class="featured-slot-actions"><button type="submit">Save feature slots</button></div>
     </form>
   </section>
+  <?php if ($clientMessage): ?><p class="success-message"><?= h($clientMessage) ?></p><?php endif; ?>
+  <?php if ($clientError): ?><p class="error"><?= h($clientError) ?></p><?php endif; ?>
   <dialog class="client-edit-dialog" id="client-edit-dialog" aria-labelledby="client-edit-title">
     <form method="post" class="client-edit-form">
       <input type="hidden" name="tab" value="projects">
@@ -701,6 +664,11 @@ function whatsapp_url(string $phone, string $name): string {
   </dialog>
   <?php if ($projectMessage): ?><p class="success-message" role="status"><?= h($projectMessage) ?></p><?php endif; ?>
   <?php if ($projectError): ?><p class="error" role="alert"><?= h($projectError) ?></p><?php endif; ?>
+  <form method="post" id="client-tag-create-form" hidden>
+    <input type="hidden" name="tab" value="projects">
+    <input type="hidden" name="action" value="create_client">
+    <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
+  </form>
   <div class="project-entry-heading"><h2>Project Entry</h2><button type="button" class="project-entry-toggle" data-project-entry-toggle aria-expanded="true">Hide</button></div>
   <form method="post" class="project-form" id="project-entry-form">
     <input type="hidden" name="action" value="<?= $isEditingProject ? 'update_project' : 'create_project' ?>">
@@ -711,6 +679,42 @@ function whatsapp_url(string $phone, string $name): string {
     <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
     <?php $featuredOrderValue = $isEditingProject ? (string)($editingProject['featured_order'] ?? '') : (string)($_POST['featured_order'] ?? ''); ?>
     <div class="project-form-top-grid">
+      <div class="project-form-intro">
+        <p class="muted">Project archive</p>
+        <h2><?= $isEditingProject ? 'Edit project entry' : 'Publish a new project' ?></h2>
+        <p class="muted">Content saves to MySQL. No Git commit is created for content-only updates.</p>
+      </div>
+      <div class="client-tag-row">
+        <div class="client-tag-form">
+          <label class="field">Add new client tag<input name="client_name" form="client-tag-create-form" required maxlength="180" placeholder="Enter a new client name"></label>
+          <button type="submit" form="client-tag-create-form">Add client</button>
+        </div>
+    <?php
+          $selectedClientName = '';
+          foreach ($clientRows as $client) {
+              if ($selectedClientId === (int)$client['id']) { $selectedClientName = (string)$client['name']; break; }
+          }
+          ?>
+          <label class="field client-picker-field">Client tag
+            <input type="hidden" id="client-id-value" name="client_id" form="project-entry-form" data-require-client="<?= $isEditingProject ? 'false' : 'true' ?>" value="<?= $selectedClientId === null ? '' : (int)$selectedClientId ?>">
+            <details class="client-picker" data-client-picker>
+              <summary><span data-client-picker-label><?= $selectedClientName !== '' ? h($selectedClientName) : ($isEditingProject ? 'Unassigned' : 'Select a client') ?></span></summary>
+              <div class="client-picker-panel" role="group" aria-label="Select or edit a client tag">
+                <?php if ($isEditingProject): ?><div class="client-picker-option"><button type="button" class="client-picker-select" data-client-select data-client-id="" data-client-name="Unassigned">Unassigned</button></div><?php endif; ?>
+                <?php foreach ($clientRows as $client): ?>
+                  <div class="client-picker-option">
+                    <button type="button" class="client-picker-select" data-client-select data-client-id="<?= (int)$client['id'] ?>" data-client-name="<?= h((string)$client['name']) ?>"><?= h((string)$client['name']) ?></button>
+                    <button type="button" class="client-picker-edit" data-client-edit data-client-id="<?= (int)$client['id'] ?>" data-client-name="<?= h((string)$client['name']) ?>" aria-label="Edit spelling for <?= h((string)$client['name']) ?>">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+                    </button>
+                  </div>
+                <?php endforeach; ?>
+                <?php if (!$clientRows): ?><p class="client-picker-empty">Add a client tag first.</p><?php endif; ?>
+              </div>
+            </details>
+            <span class="client-picker-required" data-client-picker-error hidden>Select a client tag before saving this project.</span>
+          </label>
+      </div>
     <div class="project-date-featured-grid">
       <label class="field">Year<input name="year" type="number" min="2000" max="2200" value="<?= h((string)($editingProject['year'] ?? date('Y'))) ?>" required></label>
       <label class="field">Month
