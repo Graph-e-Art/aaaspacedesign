@@ -135,7 +135,10 @@ function addMediaRow() {
   const mediaInput = row.querySelector('[name="media_url[]"]')
   const labelInput = row.querySelector('[name="media_label[]"]')
   if (typeInput) typeInput.value = 'image'
-  if (mediaInput) mediaInput.value = ''
+  if (mediaInput) {
+    mediaInput.value = ''
+    mediaInput.removeAttribute('required')
+  }
   if (labelInput) labelInput.value = ''
   list.append(row)
   renderMediaPreview(row)
