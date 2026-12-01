@@ -1743,3 +1743,47 @@
 @media(max-width:900px){.all-projects-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.all-projects-filters .reset-filter-button{grid-column:1/-1;justify-self:end}}
 @media(max-width:560px){.info-page-lightbox{padding:6px}.info-page-popup{height:calc(100dvh - 12px);min-height:0}.info-page-popup-bar{min-height:50px;padding-inline:14px}.info-page-popup-bar h2{font-size:10px}.all-projects-filters .reset-filter-button{width:100%;justify-self:stretch}}
 @media(prefers-reduced-motion:reduce){.nav-wrap .header-brand-name{transition:none}.nav-wrap .header-brand-name:hover,.nav-wrap .header-brand-name:focus-visible{transform:none}}
+
+/* Mobile header alignment: keep brand lockup left and controls separated right. */
+@media (max-width: 560px) {
+  .nav-wrap .header-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-wrap .brand-lockup {
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 8px;
+    overflow: visible;
+  }
+  .nav-wrap .brand {
+    width: 76px;
+    height: 46px;
+    flex: 0 0 76px;
+  }
+  .nav-wrap .header-brand-name {
+    width: auto;
+    margin-left: 0;
+    font-size: 12px;
+    letter-spacing: .04em;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .nav-wrap .nav { order: 2; }
+  .nav-wrap .menu-toggle {
+    order: 3;
+    flex: 0 0 36px;
+    margin-left: 0;
+  }
+  .nav-wrap .header-actions {
+    order: 4;
+    flex: 0 0 36px;
+    gap: 0;
+    margin-left: 0;
+  }
+  .nav-wrap .header-whatsapp {
+    width: 36px;
+    height: 36px;
+  }
+}
