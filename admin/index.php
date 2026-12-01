@@ -59,6 +59,8 @@ $projectMessage = '';
 $projectError = '';
 $clientMessage = '';
 $clientError = '';
+$featuredAssignmentMessage = '';
+$featuredAssignmentError = '';
 if (empty($_SESSION['admin_csrf_token'])) {
     $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -101,6 +103,50 @@ function sync_project_tags(PDO $pdo, int $projectId, array $clientIds, array $wo
     $deleteWorkTags->execute([':project_id' => $projectId]);
     $insertWorkTag = $pdo->prepare('INSERT INTO project_work_tags (project_id, work_tag_id) VALUES (:project_id, :work_tag_id)');
     foreach ($workTagIds as $workTagId) { $insertWorkTag->execute([':project_id' => $projectId, ':work_tag_id' => $workTagId]); }
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_featured_slots') {
+    $rawAssignments = is_array($_POST['featured_project_ids'] ?? null) ? $_POST['featured_project_ids'] : [];
+    $assignments = [];
+    $assignedProjectIds = [];
+    if (!hash_equals($csrfToken, (string)($_POST['csrf_token'] ?? ''))) {
+        $featuredAssignmentError = 'This form expired. Reload the page and try again.';
+    } else {
+        for ($slot = 1; $slot <= 5; $slot++) {
+            $rawProjectId = trim((string)($rawAssignments[$slot] ?? ''));
+            if ($rawProjectId === '') { continue; }
+            $projectId = filter_var($rawProjectId, FILTER_VALIDATE_INT);
+            if ($projectId === false || $projectId < 1 || in_array($projectId, $assignedProjectIds, true)) {
+                $featuredAssignmentError = 'Select each published project only once across five Portfolio slots.';
+                break;
+            }
+            $assignments[$slot] = (int)$projectId;
+            $assignedProjectIds[] = (int)$projectId;
+        }
+    }
+    if ($featuredAssignmentError === '') {
+        try {
+            if ($assignedProjectIds) {
+                $placeholders = implode(',', array_fill(0, count($assignedProjectIds), '?'));
+                $check = $pdo->prepare("SELECT id FROM projects WHERE status = 'Published' AND id IN ($placeholders)");
+                $check->execute($assignedProjectIds);
+                if (count($check->fetchAll(PDO::FETCH_COLUMN)) !== count($assignedProjectIds)) {
+                    throw new RuntimeException('One or more selected projects are not published.');
+                }
+            }
+            $pdo->beginTransaction();
+            $pdo->exec("UPDATE projects SET featured_order = NULL WHERE featured_order BETWEEN 1 AND 5");
+            $assign = $pdo->prepare("UPDATE projects SET featured_order = :featured_order WHERE id = :id AND status = 'Published'");
+            foreach ($assignments as $slot => $projectId) {
+                $assign->execute([':featured_order' => $slot, ':id' => $projectId]);
+            }
+            $pdo->commit();
+            $featuredAssignmentMessage = 'Portfolio feature slots updated successfully.';
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            error_log('Admin featured slot update failed: ' . $error->getMessage());
+            $featuredAssignmentError = 'Feature slots could not be updated. Try again.';
+        }
+    }
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'create_client') {
     $clientName = trim((string)($_POST['client_name'] ?? ''));
@@ -358,6 +404,12 @@ try {
         $projectListError = 'Project entries could not be loaded. Check the projects database schema and server error log.';
     }
 }
+$publishedProjectOptions = array_values(array_filter($projectRows, static fn(array $project): bool => ($project['status'] ?? '') === 'Published'));
+$featuredProjectsBySlot = [];
+foreach ($publishedProjectOptions as $project) {
+    $slot = (int)($project['featured_order'] ?? 0);
+    if ($slot >= 1 && $slot <= 5) { $featuredProjectsBySlot[$slot] = (int)$project['id']; }
+}
 $editProjectInput = $_GET['edit_project'] ?? ((($_POST['action'] ?? '') === 'update_project') ? ($_POST['id'] ?? null) : null);
 $editingProjectId = filter_var($editProjectInput, FILTER_VALIDATE_INT);
 $editingProject = null;
@@ -521,6 +573,7 @@ function whatsapp_url(string $phone, string $name): string {
 .client-edit-actions .client-edit-cancel{border-color:#ded8d2;background:#fff;color:#665849}
 .client-edit-actions button:focus-visible{outline:2px solid #8a5a44;outline-offset:3px}
 @media(max-width:650px){.client-tag-row>.client-picker-field{padding:0}.client-picker-panel{max-height:210px}.client-edit-form{padding:20px}}
+.featured-slot-manager{margin:18px 0 22px;padding:18px;background:#f8f5f0;border:1px solid #e6dfd3}.featured-slot-manager h3{margin:0 0 6px;font-size:18px}.featured-slot-manager p{margin:0 0 14px;color:#736c63;line-height:1.5;font-size:12px}.featured-slot-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.featured-slot-field{display:grid;gap:7px;color:#665849;font-size:12px;font-weight:700}.featured-slot-field select{width:100%;min-width:0;padding:10px;border:1px solid #e6dfd3;background:#fff;color:#3d3a35;font:inherit}.featured-slot-actions{display:flex;align-items:center;gap:12px;margin-top:14px}.featured-slot-actions button{padding:11px 16px;border:0;background:#3d3a35;color:#fff;font-weight:700;cursor:pointer}.featured-slot-actions button:hover{background:#665849}.featured-slot-manager .success-message,.featured-slot-manager .error{margin:0 0 12px}@media(max-width:900px){.featured-slot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.featured-slot-grid{grid-template-columns:1fr}.featured-slot-actions{align-items:stretch;flex-direction:column}.featured-slot-actions button{width:100%}}
 </style></head><body><main class="wrap"><header class="top"><div><p class="admin-brand">AA Associate</p><h1>AA Dashboard</h1></div><a class="logout" href="?logout=1">Log out</a></header><nav class="dashboard-tabs" aria-label="Dashboard sections"><a class="return-home" href="/">Return to Home</a><a class="<?= $activeTab === 'messages' ? 'active' : '' ?>" href="?tab=messages">User Messages</a><a class="<?= $activeTab === 'projects' ? 'active' : '' ?>" href="?tab=projects">Projects Submit</a></nav><?php if ($activeTab === 'projects'): ?>
 <?php $isEditingProject = !empty($editingProject); ?>
 <section class="project-manager">
@@ -565,6 +618,30 @@ function whatsapp_url(string $phone, string $name): string {
         <span class="client-picker-required" data-client-picker-error hidden>Select a client tag before saving this project.</span>
       </label>
   </div>
+  <section class="featured-slot-manager" aria-labelledby="featured-slot-title">
+    <h3 id="featured-slot-title">Homepage feature slots</h3>
+    <p>Assign published projects to all five Portfolio slots here. Empty slot stays Not featured.</p>
+    <?php if ($featuredAssignmentMessage): ?><p class="success-message" role="status"><?= h($featuredAssignmentMessage) ?></p><?php endif; ?>
+    <?php if ($featuredAssignmentError): ?><p class="error" role="alert"><?= h($featuredAssignmentError) ?></p><?php endif; ?>
+    <form method="post">
+      <input type="hidden" name="tab" value="projects">
+      <input type="hidden" name="action" value="save_featured_slots">
+      <input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>">
+      <div class="featured-slot-grid">
+        <?php for ($slot = 1; $slot <= 5; $slot++): ?>
+          <label class="featured-slot-field">Portfolio <?= $slot ?>
+            <select name="featured_project_ids[<?= $slot ?>]">
+              <option value="">Not featured</option>
+              <?php foreach ($publishedProjectOptions as $project): ?>
+                <option value="<?= (int)$project['id'] ?>" <?= (($featuredProjectsBySlot[$slot] ?? 0) === (int)$project['id']) ? 'selected' : '' ?>><?= h((string)$project['title']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+        <?php endfor; ?>
+      </div>
+      <div class="featured-slot-actions"><button type="submit">Save feature slots</button></div>
+    </form>
+  </section>
   <dialog class="client-edit-dialog" id="client-edit-dialog" aria-labelledby="client-edit-title">
     <form method="post" class="client-edit-form">
       <input type="hidden" name="tab" value="projects">
