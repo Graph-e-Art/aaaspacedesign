@@ -1568,7 +1568,7 @@
   background-color: rgba(210, 173, 143, .035);
   box-shadow: 0 0 14px 2px rgba(210, 173, 143, .24), 0 0 30px 7px rgba(210, 173, 143, .11);
   text-shadow: 0 0 10px rgba(210, 173, 143, .32);
-  transform: scale(1.035);
+  transform: scale(1.2);
 }
 .nav-wrap .nav button:hover::after,
 .nav-wrap .nav button:focus-visible::after {
@@ -1649,7 +1649,7 @@
 .nav-wrap .header-brand-name:hover,
 .nav-wrap .header-brand-name:focus-visible {
   color: #d2ad8f;
-  transform: scale(1.035);
+  transform: scale(1.2);
   text-shadow: 0 0 10px rgba(210, 173, 143, .42), 0 0 24px rgba(210, 173, 143, .2);
 }
 .nav-wrap .header-brand-name:hover::after,
@@ -1757,7 +1757,7 @@
 
 /* Small homepage details: brand hover, information popups, and filter reset. */
 .nav-wrap .header-brand-name{transition:color 2.4s ease,text-shadow 2.4s ease,transform 2.4s ease;transform:scale(1);transform-origin:center}
-.nav-wrap .header-brand-name:hover,.nav-wrap .header-brand-name:focus-visible{color:#d2ad8f;transform:scale(1.035);text-shadow:0 0 10px rgba(210,173,143,.42),0 0 24px rgba(210,173,143,.2)}
+.nav-wrap .header-brand-name:hover,.nav-wrap .header-brand-name:focus-visible{color:#d2ad8f;transform:scale(1.2);text-shadow:0 0 10px rgba(210,173,143,.42),0 0 24px rgba(210,173,143,.2)}
 .footer-compact nav a{display:inline-flex;align-items:center;color:inherit;font-size:13px;letter-spacing:.02em;text-decoration:none;transition:color .18s ease}
 .footer-compact nav a:hover,.footer-compact nav a:focus-visible{color:#d2ad8f;text-decoration:underline;text-underline-offset:4px}
 .info-page-lightbox{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:clamp(12px,3vw,30px);background:rgba(20,19,18,.76);backdrop-filter:blur(5px)}
