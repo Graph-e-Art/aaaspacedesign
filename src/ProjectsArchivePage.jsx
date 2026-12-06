@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Play, X } from 'lucide-react'
 import ProjectThumbnail, { normalizeProjectImageUrl, projectPreviewSlides } from './ProjectThumbnail.jsx'
+import { SITE_ROUTES } from './routes.js'
 
 const PAGE_SIZE = 24
 
@@ -208,8 +209,8 @@ export default function ProjectsArchivePage() {
   return (
     <div className="all-projects-page">
       <header className="all-projects-header">
-        <a href="/" aria-label="AA Associate home"><img src="/assets/aa-associate-logo-new-j.png" alt="AA Associate" /></a>
-        <a className="all-projects-home-link" href="/">Back to home <ArrowUpRight size={15} /></a>
+        <a href={SITE_ROUTES.home} aria-label="AA Associate home"><img src="/assets/aa-associate-logo-new-j.png" alt="AA Associate" /></a>
+        <a className="all-projects-home-link" href={SITE_ROUTES.home}>Back to home <ArrowUpRight size={15} /></a>
       </header>
       <main className="all-projects-main">
         <p className="eyebrow all-projects-breadcrumb"><span>AA ASSOCIATE</span><span aria-hidden="true">&gt;</span><span>ALL PROJECTS</span></p>
@@ -249,7 +250,7 @@ export default function ProjectsArchivePage() {
           {projects.length < total && <div className="all-projects-load-more"><span>Showing {projects.length} of {total}</span><button className="button dark" type="button" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Load more projects'} <ArrowDown size={16} /></button></div>}
         </> : <p className="archive-status">No published projects match these filters yet.</p>}
       </main>
-      <footer className="all-projects-footer"><span>AA ASSOCIATE</span><a href="/">Return to homepage</a></footer>
+      <footer className="all-projects-footer"><span>AA ASSOCIATE</span><a href={SITE_ROUTES.home}>Return to homepage</a></footer>
 
       {selectedProject && (() => {
         const media = projectMedia(selectedProject)
@@ -274,7 +275,7 @@ export default function ProjectsArchivePage() {
               </div>
               <aside className="dynamic-project-details">
                 <h2 id="archive-project-title">{selectedProject.title}</h2>
-                {selectedProject.client_name && <p className="dynamic-project-client-link"><a href={`/projects.html?client_id=${selectedProject.client_id}`}>{selectedProject.client_name} <ArrowUpRight size={13}/></a></p>}
+                {selectedProject.client_name && <p className="dynamic-project-client-link"><a href={`${SITE_ROUTES.projects}?client_id=${selectedProject.client_id}`}>{selectedProject.client_name} <ArrowUpRight size={13}/></a></p>}
                 <p>{selectedProject.description}</p>
                 {selectedProject.work_tags?.length > 0 && <div className="dynamic-project-work-tags">
                   <h3>Work tags</h3>
