@@ -1546,7 +1546,7 @@
   border-radius: 0;
   outline: 1px solid transparent;
   outline-offset: 0;
-  transition: color .25s ease, transform .25s ease, text-shadow .25s ease, outline-color .25s ease;
+  transition: color .28s ease, outline-color .28s ease, background-color .28s ease, text-shadow .28s ease;
 }
 .nav-wrap .nav button::after {
   position: absolute;
@@ -1562,10 +1562,10 @@
 }
 .nav-wrap .nav button:hover,
 .nav-wrap .nav button:focus-visible {
-  color: #FFD700 !important;
-  outline-color: #FFD700;
-  transform: translateY(-2px);
-  text-shadow: 0 0 6px rgba(0, 0, 0, .95), 0 0 15px rgba(0, 0, 0, .7);
+  color: #d2ad8f !important;
+  outline-color: #d2ad8f;
+  background-color: rgba(210, 173, 143, .07);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .42);
 }
 .nav-wrap .nav button:hover::after,
 .nav-wrap .nav button:focus-visible::after {
@@ -1618,20 +1618,36 @@
 
 /* Requested portfolio interaction polish. */
 .nav-wrap .header-brand-name {
+  display: inline-block;
   position: relative;
   z-index: 4;
   pointer-events: auto;
   text-decoration: none;
-  transition: color .25s ease, text-shadow .25s ease, transform .25s ease;
+  transition: color .28s ease, text-shadow .28s ease;
 }
 .nav-wrap .brand { position: relative; z-index: 1; pointer-events: auto; }
 .nav-wrap .brand img { pointer-events: none; }
+.nav-wrap .header-brand-name::after {
+  position: absolute;
+  right: 0;
+  bottom: -5px;
+  left: 0;
+  height: 1px;
+  background: #d2ad8f;
+  content: '';
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .28s cubic-bezier(.22, 1, .36, 1);
+  pointer-events: none;
+}
 .nav-wrap .header-brand-name:hover,
 .nav-wrap .header-brand-name:focus-visible {
-  color: #fff;
-  transform: translateY(-1px);
-  text-shadow: 0 0 4px #000, 0 0 10px #000, 0 0 22px rgba(0, 0, 0, .95), 0 0 34px rgba(0, 0, 0, .72);
+  color: #d2ad8f;
+  transform: none;
+  text-shadow: 0 0 12px rgba(210, 173, 143, .18);
 }
+.nav-wrap .header-brand-name:hover::after,
+.nav-wrap .header-brand-name:focus-visible::after { transform: scaleX(1); }
 .highlight-link {
   position: relative;
   isolation: isolate;
@@ -1734,8 +1750,8 @@
 
 
 /* Small homepage details: brand hover, information popups, and filter reset. */
-.nav-wrap .header-brand-name{transition:color .22s ease,text-shadow .22s ease,transform .22s cubic-bezier(.22,1,.36,1);transform-origin:left center}
-.nav-wrap .header-brand-name:hover,.nav-wrap .header-brand-name:focus-visible{transform:translateY(-1px) scale(1.045)}
+.nav-wrap .header-brand-name{transition:color .28s ease,text-shadow .28s ease;transform:none}
+.nav-wrap .header-brand-name:hover,.nav-wrap .header-brand-name:focus-visible{color:#d2ad8f;transform:none;text-shadow:0 0 12px rgba(210,173,143,.18)}
 .footer-compact nav a{display:inline-flex;align-items:center;color:inherit;font-size:13px;letter-spacing:.02em;text-decoration:none;transition:color .18s ease}
 .footer-compact nav a:hover,.footer-compact nav a:focus-visible{color:#d2ad8f;text-decoration:underline;text-underline-offset:4px}
 .info-page-lightbox{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:clamp(12px,3vw,30px);background:rgba(20,19,18,.76);backdrop-filter:blur(5px)}
@@ -1749,7 +1765,7 @@
 .all-projects-filters .reset-filter-button:hover,.all-projects-filters .reset-filter-button:focus-visible{border-color:#242321;background:#242321;color:#fff}
 @media(max-width:900px){.all-projects-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.all-projects-filters .reset-filter-button{grid-column:1/-1;justify-self:end}}
 @media(max-width:560px){.info-page-lightbox{padding:6px}.info-page-popup{height:calc(100dvh - 12px);min-height:0}.info-page-popup-bar{min-height:50px;padding-inline:14px}.info-page-popup-bar h2{font-size:10px}.all-projects-filters .reset-filter-button{width:100%;justify-self:stretch}}
-@media(prefers-reduced-motion:reduce){.nav-wrap .header-brand-name{transition:none}.nav-wrap .header-brand-name:hover,.nav-wrap .header-brand-name:focus-visible{transform:none}}
+@media(prefers-reduced-motion:reduce){.nav-wrap .header-brand-name,.nav-wrap .header-brand-name::after{transition:none}.nav-wrap .header-brand-name:hover,.nav-wrap .header-brand-name:focus-visible{transform:none}}
 
 /* Mobile header alignment: keep brand lockup left and controls separated right. */
 @media (max-width: 560px) {
