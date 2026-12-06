@@ -5,8 +5,10 @@ deployment:
   tasks:
     - export DEPLOYPATH=$HOME/public_html/
     # Rebuild the Vite bundle so source changes (for example the WhatsApp number in src/) reach the live site. The build log is written to $HOME/build-deploy.log.
-    - (command -v pnpm >/dev/null 2>&1 && pnpm install && pnpm run build || (command -v npm >/dev/null 2>&1 && npm install --no-audit --no-fund && npm run build); echo BUILD_EXIT=$?) > $HOME/build-deploy.log 2>&1; ls -l assets/index-2.js dist/index.html >> $HOME/build-deploy.log 2>&1; true
+    - (set -e; if command -v pnpm >/dev/null 2>&1; then pnpm install --frozen-lockfile && pnpm run build; elif command -v npm >/dev/null 2>&1; then npm install --no-audit --no-fund && npm run build; else echo 'Neither pnpm nor npm is available'; exit 1; fi; echo BUILD_EXIT=$?; ls -l assets/index-2.js dist/index.html dist/about.html dist/faq.html dist/privacy-policy.html) > $HOME/build-deploy.log 2>&1
     - /bin/cp -R dist/. $DEPLOYPATH
+    - /bin/cp dist/about.html dist/faq.html dist/privacy-policy.html $DEPLOYPATH
+    - /bin/chmod 644 $DEPLOYPATH/about.html $DEPLOYPATH/faq.html $DEPLOYPATH/privacy-policy.html
     - /bin/cp index-3.html $DEPLOYPATH
     - /bin/cp -R assets/. $DEPLOYPATH/assets/
     - /bin/cp -R api admin config $DEPLOYPATH
