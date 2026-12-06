@@ -1546,9 +1546,13 @@
   border-radius: 0;
   outline: none;
   box-shadow: 0 0 0 rgba(210, 173, 143, 0);
+  transition: color 2.4s ease, background-color 2.4s ease, box-shadow 2.4s ease, text-shadow 2.4s ease;
+}
+.nav-wrap .nav button > span {
+  display: inline-block;
   transform: scale(1);
   transform-origin: center;
-  transition: color 2.4s ease, background-color 2.4s ease, box-shadow 2.4s ease, text-shadow 2.4s ease, transform 2.4s ease;
+  transition: transform 2.4s ease;
 }
 .nav-wrap .nav button::after {
   position: absolute;
@@ -1567,9 +1571,10 @@
   color: #d2ad8f !important;
   background-color: rgba(210, 173, 143, .035);
   box-shadow: 0 0 14px 2px rgba(210, 173, 143, .24), 0 0 30px 7px rgba(210, 173, 143, .11);
-  text-shadow: 0 0 10px rgba(210, 173, 143, .32);
-  transform: scale(1.2);
+  text-shadow: 0 0 8px rgba(0, 0, 0, .8), 0 0 20px rgba(0, 0, 0, .45);
 }
+.nav-wrap .nav button:hover > span,
+.nav-wrap .nav button:focus-visible > span { transform: scale(1.2); }
 .nav-wrap .nav button:hover::after,
 .nav-wrap .nav button:focus-visible::after {
   transform: scaleX(0);
@@ -1627,9 +1632,13 @@
   z-index: 4;
   pointer-events: auto;
   text-decoration: none;
+  transition: color 2.4s ease, text-shadow 2.4s ease;
+}
+.nav-wrap .header-brand-name > span {
+  display: inline-block;
   transform: scale(1);
-  transform-origin: center;
-  transition: color 2.4s ease, text-shadow 2.4s ease, transform 2.4s ease;
+  transform-origin: left center;
+  transition: transform 2.4s ease;
 }
 .nav-wrap .brand { position: relative; z-index: 1; pointer-events: auto; }
 .nav-wrap .brand img { pointer-events: none; }
@@ -1638,7 +1647,7 @@
   z-index: -1;
   inset: -10px -18px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(210, 173, 143, .24) 0%, rgba(210, 173, 143, .11) 45%, rgba(210, 173, 143, 0) 74%);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, .28) 0%, rgba(0, 0, 0, .14) 45%, rgba(0, 0, 0, 0) 74%);
   filter: blur(9px);
   opacity: 0;
   content: '';
@@ -1649,9 +1658,10 @@
 .nav-wrap .header-brand-name:hover,
 .nav-wrap .header-brand-name:focus-visible {
   color: #d2ad8f;
-  transform: scale(1.2);
-  text-shadow: 0 0 10px rgba(210, 173, 143, .42), 0 0 24px rgba(210, 173, 143, .2);
+  text-shadow: 0 0 8px rgba(0, 0, 0, .8), 0 0 20px rgba(0, 0, 0, .45);
 }
+.nav-wrap .header-brand-name:hover > span,
+.nav-wrap .header-brand-name:focus-visible > span { transform: scale(1.2); }
 .nav-wrap .header-brand-name:hover::after,
 .nav-wrap .header-brand-name:focus-visible::after { opacity: .9; transform: scale(1); }
 .highlight-link {
@@ -1756,8 +1766,8 @@
 
 
 /* Small homepage details: brand hover, information popups, and filter reset. */
-.nav-wrap .header-brand-name{transition:color 2.4s ease,text-shadow 2.4s ease,transform 2.4s ease;transform:scale(1);transform-origin:center}
-.nav-wrap .header-brand-name:hover,.nav-wrap .header-brand-name:focus-visible{color:#d2ad8f;transform:scale(1.2);text-shadow:0 0 10px rgba(210,173,143,.42),0 0 24px rgba(210,173,143,.2)}
+.nav-wrap .header-brand-name{transition:color 2.4s ease,text-shadow 2.4s ease}
+.nav-wrap .header-brand-name:hover,.nav-wrap .header-brand-name:focus-visible{color:#d2ad8f;text-shadow:0 0 8px rgba(0,0,0,.8),0 0 20px rgba(0,0,0,.45)}
 .footer-compact nav a{display:inline-flex;align-items:center;color:inherit;font-size:13px;letter-spacing:.02em;text-decoration:none;transition:color .18s ease}
 .footer-compact nav a:hover,.footer-compact nav a:focus-visible{color:#d2ad8f;text-decoration:underline;text-underline-offset:4px}
 .info-page-lightbox{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:clamp(12px,3vw,30px);background:rgba(20,19,18,.76);backdrop-filter:blur(5px)}
@@ -1771,7 +1781,7 @@
 .all-projects-filters .reset-filter-button:hover,.all-projects-filters .reset-filter-button:focus-visible{border-color:#242321;background:#242321;color:#fff}
 @media(max-width:900px){.all-projects-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.all-projects-filters .reset-filter-button{grid-column:1/-1;justify-self:end}}
 @media(max-width:560px){.info-page-lightbox{padding:6px}.info-page-popup{height:calc(100dvh - 12px);min-height:0}.info-page-popup-bar{min-height:50px;padding-inline:14px}.info-page-popup-bar h2{font-size:10px}.all-projects-filters .reset-filter-button{width:100%;justify-self:stretch}}
-@media(prefers-reduced-motion:reduce){.nav-wrap .nav button,.nav-wrap .header-brand-name,.nav-wrap .header-brand-name::after{transition:none}.nav-wrap .nav button:hover,.nav-wrap .nav button:focus-visible,.nav-wrap .header-brand-name:hover,.nav-wrap .header-brand-name:focus-visible{transform:none}}
+@media(prefers-reduced-motion:reduce){.nav-wrap .nav button,.nav-wrap .nav button>span,.nav-wrap .header-brand-name,.nav-wrap .header-brand-name>span,.nav-wrap .header-brand-name::after{transition:none}.nav-wrap .nav button:hover,.nav-wrap .nav button:focus-visible,.nav-wrap .nav button:hover>span,.nav-wrap .nav button:focus-visible>span,.nav-wrap .header-brand-name:hover,.nav-wrap .header-brand-name:focus-visible,.nav-wrap .header-brand-name:hover>span,.nav-wrap .header-brand-name:focus-visible>span{transform:none}}
 
 /* Mobile header alignment: keep brand lockup left and controls separated right. */
 @media (max-width: 560px) {
