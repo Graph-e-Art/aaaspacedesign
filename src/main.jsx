@@ -233,7 +233,21 @@ function App(){
                 </button>
               </article>
             ))}
-            <a className="gallery-card more-projects-card" href="/projects.html" aria-label="See more projects in the full portfolio"><span className="more-projects-index">AA / PROJECT ARCHIVE</span><strong>See More<br/>Projects</strong><span className="more-projects-copy">Browse all published project work.</span><span className="more-projects-arrow" aria-hidden="true"><ArrowUpRight size={20}/></span></a>
+            <article className="gallery-card more-projects-card">
+              <a className="more-projects-archive" href="/projects.html" aria-label="See more projects in the full portfolio">
+                <span className="more-projects-index">AA / PROJECT ARCHIVE</span>
+                <strong>See More<br/>Projects</strong>
+                <span className="more-projects-copy">Browse all published project work.</span>
+                <span className="more-projects-arrow" aria-hidden="true"><ArrowUpRight size={20}/></span>
+              </a>
+              <div className="more-projects-invite">
+                <div className="more-projects-invite-copy">
+                  <h3>Bring your space to life.</h3>
+                  <p>Share your inspiration, plan your layout, and discuss your project with our team.</p>
+                </div>
+                <button type="button" className="button dark more-projects-cta" onClick={openContact}>Start your project <ArrowUpRight size={16}/></button>
+              </div>
+            </article>
           </div>
           {!featuredProjects.length && <p className="portfolio-empty" role="status">Featured projects will appear here after selection in AA Dashboard.</p>}
           <div className="gallery-footer"><p>Browse every published project in the archive.</p><button className="button dark" onClick={openContact}>Start a project <ArrowUpRight size={17}/></button></div>
