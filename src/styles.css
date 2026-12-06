@@ -1353,36 +1353,36 @@
 /* Homepage refinement: clear brand lockup, cinematic project transitions, and direct gallery controls. */
 .nav-wrap .brand-lockup {
   gap: 11px;
-  min-width: 370px;
+  min-width: 0;
   align-items: center;
   flex-direction: row;
   justify-self: start;
   overflow: visible;
 }
 .nav-wrap .brand {
-  width: 264px;
+  width: 112px;
   height: 72px;
-  flex: 0 0 264px;
+  flex: 0 0 112px;
 }
 .nav-wrap .header-brand-name {
   color: #fff;
   font-family: 'Orbitron', 'Helvetica Neue', Arial, sans-serif;
   display: block;
-  width: 88px;
-  margin-left: -160px;
+  width: auto;
+  margin-left: 0;
   font-size: 18px;
   font-weight: 500;
   letter-spacing: .08em;
   line-height: 1.25;
-  white-space: normal;
+  white-space: nowrap;
   text-transform: uppercase;
   text-shadow: 0 1px 8px rgba(0, 0, 0, .55);
   flex: 0 0 auto;
 }
 @media (max-width: 560px) {
   .nav-wrap .brand-lockup { gap: 8px; min-width: 0; flex-direction: row; }
-  .nav-wrap .brand { width: 160px; height: 58px; flex-basis: 160px; }
-  .nav-wrap .header-brand-name { width: 70px; margin-left: -160px; font-size: 13.5px; letter-spacing: .06em; }
+  .nav-wrap .brand { width: 76px; height: 46px; flex-basis: 76px; }
+  .nav-wrap .header-brand-name { width: auto; margin-left: 0; font-size: 12px; letter-spacing: .04em; }
 }
 
 /* Requested interaction polish: black navigation glow and WhatsApp green hover. */
@@ -1541,7 +1541,12 @@
 /* Final navigation and compact footer refinements. */
 .nav-wrap .nav button {
   position: relative;
-  transition: color .25s ease, transform .25s ease, text-shadow .25s ease;
+  box-sizing: border-box;
+  padding-inline: 8px;
+  border-radius: 0;
+  outline: 1px solid transparent;
+  outline-offset: 0;
+  transition: color .25s ease, transform .25s ease, text-shadow .25s ease, outline-color .25s ease;
 }
 .nav-wrap .nav button::after {
   position: absolute;
@@ -1557,13 +1562,14 @@
 }
 .nav-wrap .nav button:hover,
 .nav-wrap .nav button:focus-visible {
-  color: #8a5a44 !important;
+  color: #FFD700 !important;
+  outline-color: #FFD700;
   transform: translateY(-2px);
   text-shadow: 0 0 6px rgba(0, 0, 0, .95), 0 0 15px rgba(0, 0, 0, .7);
 }
 .nav-wrap .nav button:hover::after,
 .nav-wrap .nav button:focus-visible::after {
-  transform: scaleX(1);
+  transform: scaleX(0);
   transform-origin: left center;
 }
 .footer-compact nav button,
@@ -1584,12 +1590,12 @@
   height: 16px;
 }
 @media (max-width: 900px) {
-  .nav-wrap .brand { width: 190px; flex-basis: 190px; }
+  .nav-wrap .brand { width: 112px; flex-basis: 112px; }
   .footer-compact nav button,
   .footer-compact small { font-size: 6.5px !important; }
 }
 @media (max-width: 560px) {
-  .nav-wrap .brand { width: 160px; flex-basis: 160px; }
+  .nav-wrap .brand { width: 76px; flex-basis: 76px; }
   .footer-compact-contact a { width: 28px; height: 28px; }
 }
 
@@ -1607,13 +1613,19 @@
   .header-main {
     grid-template-columns: minmax(340px, 1fr) auto minmax(130px, 1fr);
   }
-  .nav-wrap .brand-lockup { min-width: 340px; }
+  .nav-wrap .brand-lockup { min-width: 0; }
 }
 
 /* Requested portfolio interaction polish. */
 .nav-wrap .header-brand-name {
+  position: relative;
+  z-index: 4;
+  pointer-events: auto;
+  text-decoration: none;
   transition: color .25s ease, text-shadow .25s ease, transform .25s ease;
 }
+.nav-wrap .brand { position: relative; z-index: 1; pointer-events: auto; }
+.nav-wrap .brand img { pointer-events: none; }
 .nav-wrap .header-brand-name:hover,
 .nav-wrap .header-brand-name:focus-visible {
   color: #fff;
