@@ -5,6 +5,13 @@ export const SITE_ROUTES = Object.freeze({
   about: '/about.html',
   faq: '/faq.html',
   privacy: '/privacy-policy.html',
+  showroomMap: 'https://maps.app.goo.gl/wGLAmmhDsQhLDGoV8',
+})
+
+export const SOCIAL_LINKS = Object.freeze({
+  facebook: 'https://www.facebook.com/AA.Space.Design',
+  tiktok: 'https://www.tiktok.com/@aaspacedesign092',
+  instagram: 'https://www.instagram.com/aa.space.design/',
 })
 
 export const INFO_PAGES = Object.freeze({
