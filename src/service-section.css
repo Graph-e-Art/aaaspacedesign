@@ -697,3 +697,13 @@
     transform: none;
   }
 }
+
+
+/* Match the approved site-wide radii in the separately bundled services UI. */
+#root :is(.service-feature-card, .service-feature-gallery, .service-more-dialog, .service-option, .service-carousel-controls) {
+  border-radius: var(--site-radius-panel);
+}
+
+#root :is(.service-feature-actions .button, .service-more-button, .service-carousel-arrow, .service-carousel-dot, .service-carousel-toggle, .service-dialog-close) {
+  border-radius: var(--site-radius-control);
+}

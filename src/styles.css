@@ -1924,3 +1924,49 @@
   .more-projects-card:hover,
   .more-projects-card:hover .more-projects-arrow { transform: none; }
 }
+
+
+/* Approved site-wide corner language: subtle 6px panels and 4px controls. */
+:root {
+  --site-radius-panel: 6px;
+  --site-radius-control: 4px;
+}
+
+#root :is(button, input, select, textarea, .button, .header-quote, .lightbox-close-button) {
+  border-radius: var(--site-radius-control);
+}
+
+#root :is(.all-projects-home-link, .video-card-open, .dynamic-project-work-tags li a, .footer-compact-contact a) {
+  border-radius: var(--site-radius-control);
+}
+
+#root :is(
+  .hero-image, .main-img, .inset-img, .hero-main-image, .hero-inset-image, .scroll-card,
+  .service-card, .service-stage-card, .services-cta, .service-feature-card, .service-feature-gallery,
+  .service-more-dialog, .service-option, .service-carousel-controls,
+  .video-category-card, .video-card-preview, .contact-channel, .contact-form,
+  .gallery-image, .more-projects-card, .project-news-card, .project-news-image, .project-news-empty,
+  .archive-panel, .archive-card, .archive-card-thumbnail, .dynamic-project-panel, .dynamic-project-details,
+  .dynamic-project-viewer, .project-lightbox-inner, .lightbox-panel, .drive-video-panel,
+  .contact-modal-shell, .client-projects-panel, .client-project-card, .work-tag-projects-panel,
+  .work-tag-project-card, .info-page-popup, .all-projects-project, .all-projects-card-thumbnail,
+  .all-projects-card-placeholder, .portfolio-empty, .preferred-call-field
+) {
+  border-radius: var(--site-radius-panel);
+}
+
+#root :is(.project-news-image, .archive-card > img, .archive-card > .archive-placeholder, .all-projects-card-thumbnail, .all-projects-card-placeholder) {
+  border-radius: var(--site-radius-panel) var(--site-radius-panel) 0 0;
+}
+
+#root :is(.all-projects-count, .project-thumbnail-indicator, .gallery-hover-label, .hero-caption, .service-slide figcaption) {
+  border-radius: var(--site-radius-control);
+}
+
+#root :is(.circle-arrow, .step-no, .contact-channel-icon, .drive-play, .drive-thumb-play, .header-whatsapp, .more-projects-arrow, .dynamic-project-nav, .service-icon, .process-dot, .process-graphic-2 .process-shape, .portfolio-gallery .project-thumbnail-dots i) {
+  border-radius: 50%;
+}
+
+#root :is(.process-graphic-1 .process-shape, .process-graphic-3 .process-shape) {
+  border-radius: var(--site-radius-panel);
+}
