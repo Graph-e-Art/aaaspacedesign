@@ -249,7 +249,6 @@ function App(){
             </article>
           </div>
           {!featuredProjects.length && <p className="portfolio-empty" role="status">Featured projects will appear here after selection in AA Dashboard.</p>}
-          <div className="gallery-footer"><p>Browse every published project in the archive.</p><button className="button dark" onClick={openContact}>Start a project <ArrowUpRight size={17}/></button></div>
         </div>
       </section>
       <section className="client-marquee-section" aria-label="Selected clients"><div className="client-marquee-heading"><span className="eyebrow">Selected clients</span><span>Select a client to browse its project work</span></div><div className="client-rows">{clientRows.map((row,rowIndex)=><div className={`client-row client-row-${rowIndex+1}`} key={rowIndex}><div className="client-row-track">{[...row,...row].map((client,index)=><button type="button" className="client-tag" key={`${client.id||client.slug}-${index}`} onClick={()=>openClientProjects(client)} aria-label={`View projects for ${client.name}`} aria-hidden={index>=row.length} tabIndex={index>=row.length?-1:0}><span>{client.name}</span></button>)}</div></div>)}</div></section>

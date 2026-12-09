@@ -1581,8 +1581,20 @@
   transform-origin: left center;
 }
 .footer-compact nav button,
+.footer-compact nav a,
 .footer-compact small {
-  font-size: 6.5px !important;
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  font-size: 13px !important;
+  line-height: normal;
+  letter-spacing: .02em;
+  padding: 0;
+  margin: 0;
+  text-decoration: none;
+}
+.footer-compact nav button {
+  text-align: left;
 }
 .footer-compact-contact a {
   font-size: 0 !important;
@@ -1600,6 +1612,7 @@
 @media (max-width: 900px) {
   .nav-wrap .brand { width: 112px; flex-basis: 112px; }
   .footer-compact nav button,
+  .footer-compact nav a,
   .footer-compact small { font-size: 6.5px !important; }
 }
 @media (max-width: 560px) {
