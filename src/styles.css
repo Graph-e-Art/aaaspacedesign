@@ -1983,3 +1983,144 @@
 #root :is(.process-graphic-1 .process-shape, .process-graphic-3 .process-shape) {
   border-radius: var(--site-radius-panel);
 }
+
+
+/* Shareable client and project links. */
+.modal-header-actions,
+.modal-share-actions {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 7px;
+}
+.modal-share-actions > a,
+.modal-share-actions > button {
+  display: grid;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #ded8d2;
+  border-radius: 2px;
+  background: #fff;
+  color: #625c57;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color .18s ease, background .18s ease, color .18s ease;
+}
+.modal-share-actions > a:hover,
+.modal-share-actions > button:hover,
+.modal-share-actions > a:focus-visible,
+.modal-share-actions > button:focus-visible {
+  border-color: #8a5a44;
+  background: #8a5a44;
+  color: #fff;
+}
+.modal-share-actions > a:focus-visible,
+.modal-share-actions > button:focus-visible {
+  outline: 2px solid #8a5a44;
+  outline-offset: 2px;
+}
+.client-projects-brand {
+  margin: 0 0 8px;
+  color: #8a5a44;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 17px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: .01em;
+  line-height: 1.2;
+}
+.client-projects-header .modal-header-actions .lightbox-close-button {
+  min-width: 82px;
+  min-height: 44px;
+  padding: 8px;
+}
+.dynamic-project-header {
+  gap: 14px;
+}
+.dynamic-project-header .dynamic-project-brand {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  color: #8a5a44;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+.dynamic-project-header .dynamic-project-brand strong {
+  color: #242321;
+  font: inherit;
+  font-style: normal;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dynamic-project-header .modal-header-actions .lightbox-close-button {
+  margin-top: 0;
+}
+.dynamic-project-client-link button,
+.dynamic-project-client-link a {
+  min-height: 32px;
+  padding: 6px 9px;
+  border: 1px solid #ded8d2;
+  background: #faf8f5;
+}
+.archive-filter-share-group {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 6px;
+}
+.archive-filter-share-group > label {
+  min-width: 0;
+}
+.archive-filter-share-group .modal-share-actions {
+  padding-bottom: 1px;
+}
+@media (max-width: 560px) {
+  .client-projects-header .modal-header-actions {
+    gap: 5px;
+  }
+  .client-projects-header .modal-header-actions .lightbox-close-button {
+    min-width: 44px;
+    width: 44px;
+    font-size: 0;
+  }
+  .client-projects-header .modal-header-actions .lightbox-close-button svg {
+    width: 18px;
+  }
+  .dynamic-project-header {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .dynamic-project-header .dynamic-project-brand {
+    max-width: calc(100% - 142px);
+    font-size: 13px;
+  }
+  .dynamic-project-header .modal-header-actions {
+    gap: 5px;
+  }
+  .dynamic-project-header .modal-header-actions .lightbox-close-button {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    min-height: 38px;
+    padding: 0;
+    font-size: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-share-actions > a,
+  .modal-share-actions > button {
+    transition: none;
+  }
+}

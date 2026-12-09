@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Play, X } from 'lucide-react'
 import ProjectThumbnail, { normalizeProjectImageUrl, projectPreviewSlides } from './ProjectThumbnail.jsx'
+import ShareActions from './ShareActions.jsx'
 import { SITE_ROUTES } from './routes.js'
 
 const PAGE_SIZE = 24
@@ -23,17 +24,45 @@ function projectDate(project) {
   return `${new Date(2000, project.month - 1, 1).toLocaleString('en', { month: 'short' })} ${project.year}`
 }
 
+function filterShareHref(filter, id, year, month) {
+  const url = new URL(SITE_ROUTES.projects, window.location.origin)
+  if (year) url.searchParams.set('year', year)
+  if (month) url.searchParams.set('month', month)
+  url.searchParams.set(filter, String(id))
+  return url.href
+}
+
+function projectShareHref(project) {
+  const url = new URL(SITE_ROUTES.projects, window.location.origin)
+  url.searchParams.set('project_id', String(project.id))
+  return url.href
+}
+
+function clientShareHref(clientId) {
+  const url = new URL(SITE_ROUTES.home, window.location.origin)
+  url.searchParams.set('client_id', String(clientId))
+  return url.href
+}
+
+function setQueryParam(key, value) {
+  const url = new URL(window.location.href)
+  if (value) url.searchParams.set(key, String(value))
+  else url.searchParams.delete(key)
+  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
+}
+
 export default function ProjectsArchivePage() {
   const urlParams = new URLSearchParams(window.location.search)
   const activeWorkTagId = urlParams.get('work_tag_id') || ''
   const activeClientId = urlParams.get('client_id') || ''
+  const [linkedProjectId] = useState(() => new URLSearchParams(window.location.search).get('project_id') || '')
   const [projects, setProjects] = useState([])
   const [years, setYears] = useState([])
   const [months, setMonths] = useState([])
   const [clients, setClients] = useState([])
   const [workTags, setWorkTags] = useState([])
-  const [year, setYear] = useState('')
-  const [month, setMonth] = useState('')
+  const [year, setYear] = useState(urlParams.get('year') || '')
+  const [month, setMonth] = useState(urlParams.get('month') || '')
   const [clientId, setClientId] = useState(activeClientId)
   const [workTagId, setWorkTagId] = useState(activeWorkTagId)
   const [filterError, setFilterError] = useState('')
@@ -104,6 +133,35 @@ export default function ProjectsArchivePage() {
   }, [year, month, workTagId, clientId])
 
   useEffect(() => {
+    if (!linkedProjectId) return undefined
+    const controller = new AbortController()
+    const query = new URLSearchParams({ limit: '1', project_id: linkedProjectId })
+    fetch(`/api/projects.php?${query.toString()}`, { signal: controller.signal })
+      .then(async (response) => {
+        const result = await response.json().catch(() => null)
+        if (!response.ok || !result?.ok) throw new Error(result?.message || 'Project gallery unavailable.')
+        return result
+      })
+      .then((result) => {
+        if (result.projects?.[0]) openProject(result.projects[0])
+      })
+      .catch((loadError) => {
+        if (loadError.name !== 'AbortError') setError(loadError.message || 'Project gallery unavailable.')
+      })
+    return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search)
+    for (const [key, value] of [['year', year], ['month', month], ['client_id', clientId], ['work_tag_id', workTagId]]) {
+      if (value) query.set(key, value)
+      else query.delete(key)
+    }
+    const search = query.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}`)
+  }, [year, month, clientId, workTagId])
+
+  useEffect(() => {
     if (!selectedProject || galleryPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
     const media = projectMedia(selectedProject)
     if (media.length < 2) return undefined
@@ -115,7 +173,7 @@ export default function ProjectsArchivePage() {
     if (!selectedProject && !selectedWorkTag) return undefined
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
-        setSelectedProject(null)
+        closeProject()
         setSelectedWorkTag(null)
       }
       if (selectedProject && event.key === 'ArrowLeft') {
@@ -156,6 +214,13 @@ export default function ProjectsArchivePage() {
     setSelectedWorkTag(null)
     setSelectedProject(project)
     setSelectedMedia(0)
+    setQueryParam('project_id', project.id)
+  }
+
+  const closeProject = () => {
+    setSelectedProject(null)
+    setSelectedMedia(0)
+    setQueryParam('project_id', '')
   }
 
   const openWorkTag = async (tag) => {
@@ -224,8 +289,8 @@ export default function ProjectsArchivePage() {
         <div className="archive-filters all-projects-filters">
           <label>Year<select value={year} onChange={(event) => setYear(event.target.value)}><option value="">All years</option>{years.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
           <label>Month<select value={month} onChange={(event) => setMonth(event.target.value)}><option value="">All months</option>{months.map((item) => <option key={item} value={item}>{new Date(2000, item - 1, 1).toLocaleString('en', { month: 'long' })}</option>)}</select></label>
-          <label>Client tag<select value={clientId} onChange={(event) => setClientId(event.target.value)}><option value="">All clients</option>{clients.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-          <label>Work tag<select value={workTagId} onChange={(event) => setWorkTagId(event.target.value)}><option value="">All work tags</option>{workTags.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <div className="archive-filter-share-group"><label>Client tag<select value={clientId} onChange={(event) => setClientId(event.target.value)}><option value="">All clients</option>{clients.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{clientId && <ShareActions href={filterShareHref('client_id', clientId, year, month)} label="client filter" />}</div>
+          <div className="archive-filter-share-group"><label>Work tag<select value={workTagId} onChange={(event) => setWorkTagId(event.target.value)}><option value="">All work tags</option>{workTags.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{workTagId && <ShareActions href={filterShareHref('work_tag_id', workTagId, year, month)} label="work filter" />}</div>
           <button className="button reset-filter-button" type="button" onClick={resetFilters}>Reset Filter</button>
         </div>
         {filterError && <p className="archive-error" role="status">{filterError}</p>}
@@ -256,9 +321,9 @@ export default function ProjectsArchivePage() {
         const media = projectMedia(selectedProject)
         const currentMedia = media[selectedMedia]
         const moveMedia = (direction) => setSelectedMedia((index) => (index + direction + media.length) % media.length)
-        return <div className="dynamic-project-lightbox" role="dialog" aria-modal="true" aria-labelledby="archive-project-title" onClick={() => setSelectedProject(null)}>
+        return <div className="dynamic-project-lightbox" role="dialog" aria-modal="true" aria-labelledby="archive-project-title" onClick={closeProject}>
           <div className="dynamic-project-panel" onClick={(event) => event.stopPropagation()}>
-            <div className="dynamic-project-header"><span className="dynamic-project-brand">AA Associate</span><button type="button" className="lightbox-close-button" onClick={() => setSelectedProject(null)} aria-label="Close project gallery"><X size={16} /></button></div>
+            <div className="dynamic-project-header"><span className="dynamic-project-brand"><span>AA Space Design</span><span aria-hidden="true">—</span><strong>{selectedProject.title}</strong></span><div className="modal-header-actions"><ShareActions href={projectShareHref(selectedProject)} label="project" /><button type="button" className="lightbox-close-button" onClick={closeProject} aria-label="Close project gallery"><X size={16} /></button></div></div>
             <div className="dynamic-project-body">
               <div className="dynamic-project-gallery" onMouseEnter={() => setGalleryPaused(true)} onMouseLeave={() => setGalleryPaused(false)} onFocusCapture={() => setGalleryPaused(true)} onBlurCapture={() => setGalleryPaused(false)}>
                 <div className="dynamic-project-viewer">
@@ -270,12 +335,12 @@ export default function ProjectsArchivePage() {
                 </div>
                 {currentMedia && <div className="dynamic-project-caption"><span>{currentMedia.label || 'Project media'}</span><span>{selectedMedia + 1} / {media.length}</span></div>}
                 <div className="dynamic-project-thumbnails" aria-label="All project media">
-                  {media.map((item, index) => <button type="button" className={index === selectedMedia ? 'selected' : ''} onClick={() => setSelectedMedia(index)} key={`${item.url}-${index}`}>{item.type === 'image' ? <img src={item.url} alt="" loading="lazy" /> : <span className="dynamic-project-video-thumb"><Play size={16}/></span>}<span>{item.type === 'drive' ? 'Video URL' : 'Image URL'}</span><small>{item.label || `Media ${index + 1}`}</small></button>)}
+                  {media.map((item, index) => <button type="button" className={index === selectedMedia ? 'selected' : ''} onClick={() => setSelectedMedia(index)} key={`${item.url}-${index}`}>{item.type === 'image' ? <img src={item.url} alt="" loading="lazy" /> : <span className="dynamic-project-video-thumb"><Play size={16}/></span>}<small>{item.label || `Media ${index + 1}`}</small></button>)}
                 </div>
               </div>
               <aside className="dynamic-project-details">
                 <h2 id="archive-project-title">{selectedProject.title}</h2>
-                {selectedProject.client_name && <p className="dynamic-project-client-link"><a href={`${SITE_ROUTES.projects}?client_id=${selectedProject.client_id}`}>{selectedProject.client_name} <ArrowUpRight size={13}/></a></p>}
+                {selectedProject.client_name && <p className="dynamic-project-client-link"><a href={clientShareHref(selectedProject.client_id)}>{selectedProject.client_name} <ArrowUpRight size={13}/></a></p>}
                 <p>{selectedProject.description}</p>
                 {selectedProject.work_tags?.length > 0 && <div className="dynamic-project-work-tags">
                   <h3>Work tags</h3>
@@ -292,7 +357,7 @@ export default function ProjectsArchivePage() {
         <div className="work-tag-projects-panel" onClick={(event) => event.stopPropagation()}>
           <div className="client-projects-header">
             <div><p className="eyebrow">RELATED PROJECTS / WORK TAG</p><h2 id="work-tag-projects-title">{selectedWorkTag.name}</h2><p>{tagTotal} project{tagTotal === 1 ? '' : 's'} with this work tag</p></div>
-            <button type="button" className="lightbox-close-button" onClick={() => setSelectedWorkTag(null)} aria-label="Close related projects"><X size={16} /></button>
+            <div className="modal-header-actions"><ShareActions href={filterShareHref('work_tag_id', selectedWorkTag.id, year, month)} label="work filter" /><button type="button" className="lightbox-close-button" onClick={() => setSelectedWorkTag(null)} aria-label="Close related projects"><X size={16} /></button></div>
           </div>
           {tagLoading ? <p className="client-projects-status" role="status">Loading related projects…</p> : tagError && !tagProjects.length ? <p className="client-projects-status" role="alert">{tagError}</p> : tagProjects.length ? <>
             <div className="client-projects-grid">
