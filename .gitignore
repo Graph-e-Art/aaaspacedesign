@@ -34,3 +34,7 @@ coverage/
 .parcel-cache/
 *.tsbuildinfo
 vite.config.js.timestamp-*
+
+# Local hero-video source material and previews
+.hero-source/
+.hero-preview/

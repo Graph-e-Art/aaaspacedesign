@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowDown, ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, Expand, Hammer, HardHat, LayoutGrid, Sofa, Mail, MapPin, Menu, MessageCircle, PenTool, Phone, Play, X } from 'lucide-react'
 import ServiceSection from './ServiceSection.jsx'
@@ -13,6 +13,16 @@ const FacebookIcon=({size=16})=><svg aria-hidden="true" width={size} height={siz
 const InstagramIcon=({size=16})=><svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
 const TikTokIcon=({size=16})=><svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4v10.5a3.5 3.5 0 1 1-2-3.16V7.4l8-1.8v8.9a3.5 3.5 0 1 1-2-3.16V4.8L14 5.7"/></svg>
 const HERO_VIDEO_ENABLED=!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData
+const HERO_VIDEO_POSTER=A+'media/aa-associate-hero-poster.jpg'
+const WEEKDAY_HERO_VIDEOS=[
+  {key:'sunday',label:'Sunday',mp4:'media/hero-weekday/sunday-green-chair.mp4',webm:'media/hero-weekday/sunday-green-chair.webm'},
+  {key:'monday',label:'Monday',mp4:'media/hero-weekday/monday-bedroom.mp4',webm:'media/hero-weekday/monday-bedroom.webm'},
+  {key:'tuesday',label:'Tuesday',mp4:'media/hero-weekday/tuesday-taro-bistro.mp4',webm:'media/hero-weekday/tuesday-taro-bistro.webm'},
+  {key:'wednesday',label:'Wednesday',mp4:'media/hero-weekday/wednesday-drawing-room.mp4',webm:'media/hero-weekday/wednesday-drawing-room.webm'},
+  {key:'thursday',label:'Thursday',mp4:'media/hero-weekday/thursday-united-gypsum.mp4',webm:'media/hero-weekday/thursday-united-gypsum.webm'},
+  {key:'friday',label:'Friday',mp4:'media/hero-weekday/friday-tv-trolley.mp4',webm:'media/hero-weekday/friday-tv-trolley.webm'},
+  {key:'saturday',label:'Saturday',mp4:'media/hero-weekday/saturday-office-table.mp4',webm:'media/hero-weekday/saturday-office-table.webm'},
+]
 const CLIENT_FALLBACK = ['Move n Pick Hotel', 'Sanober Yasir Salon', 'Bank Islami', 'Classic Ink', 'Uniferoz', 'Efroze Pharma', 'Askari Life Insurance', 'United Gypsum', 'Marriott Hotels & Resorts', 'Ambiace Boutique Art Hotel', 'Reko Diq Mining Company', 'Al Fauz Travel Agency', 'the Owis Nest Restaurant', 'Karachi Paint House', 'Hongshao Restaurant', 'Artibe BPO', 'Raqami Islamic Digital bank', 'Lucky Cement', 'Fecto Cement', 'Efro Tech', "Gerry's Danata", 'International Brand Limited', 'BMS Associates', '300+ Residential Projects'].map((name,index)=>({id:null,name,slug:`preview-${index}`,project_count:0}))
 const driveAsset=(name)=>A+'drive-gallery/selected/'+name
 const getLocalCallDefaults=()=>{const now=new Date();const pad=(value)=>String(value).padStart(2,'0');return{date:`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`,time:`${pad(now.getHours())}:${pad(now.getMinutes())}`}}
@@ -54,6 +64,8 @@ function App(){
   const [menuOpen,setMenuOpen]=useState(false)
   const [scrolled,setScrolled]=useState(false)
   const [heroSlide,setHeroSlide]=useState(0)
+  const [heroVideoIndex,setHeroVideoIndex]=useState(()=>new Date().getDay())
+  const heroVideoRefs=useRef([])
   const [contactOpen,setContactOpen]=useState(false)
   const [infoPage,setInfoPage]=useState('')
   const [openService,setOpenService]=useState(-1)
@@ -112,6 +124,24 @@ function App(){
   useEffect(()=>{ const onScroll=()=>setScrolled(window.scrollY>12); onScroll(); window.addEventListener('scroll',onScroll,{passive:true}); return()=>window.removeEventListener('scroll',onScroll) },[])
   useEffect(()=>{if(window.location.pathname==='/projects.html')return;fetchProjects('', '', 5, '', true).then(result=>setCurrentProjects(result.projects||[])).catch(()=>setCurrentProjects([]));fetch('/api/clients.php').then(response=>response.json()).then(result=>{if(result.ok&&Array.isArray(result.clients)){setClients(result.clients);const clientId=new URLSearchParams(window.location.search).get('client_id');const linkedClient=result.clients.find(client=>String(client.id)===clientId);if(linkedClient)openClientProjects(linkedClient)}}).catch(()=>{});const projectId=new URLSearchParams(window.location.search).get('project_id');if(projectId)fetchProjects('', '', 1, '', false, projectId).then(result=>{if(result.projects?.[0])openDynamicProject(result.projects[0])}).catch(()=>{}) },[])
   useEffect(()=>{ if(window.location.pathname==='/projects.html'||window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; const timer=window.setInterval(()=>setHeroSlide(slide=>(slide+1)%3),6500); return()=>window.clearInterval(timer) },[])
+  const advanceHeroVideo=(index)=>{
+    if(!HERO_VIDEO_ENABLED||index!==heroVideoIndex)return
+    const nextIndex=(index+1)%WEEKDAY_HERO_VIDEOS.length
+    const currentVideo=heroVideoRefs.current[index]
+    const nextVideo=heroVideoRefs.current[nextIndex]
+    if(!nextVideo)return
+    nextVideo.currentTime=0
+    nextVideo.play().catch(()=>{})
+    setHeroVideoIndex(nextIndex)
+    window.setTimeout(()=>currentVideo?.pause(),700)
+  }
+  useEffect(()=>{
+    if(!HERO_VIDEO_ENABLED)return
+    const currentVideo=heroVideoRefs.current[heroVideoIndex]
+    if(!currentVideo)return
+    currentVideo.play().catch(()=>{})
+    return()=>currentVideo.pause()
+  },[heroVideoIndex])
   useEffect(()=>{
     const media=selectedDynamicProject?mediaFor(selectedDynamicProject):[]
     if(!selectedDynamicProject||media.length<2||dynamicGalleryPaused||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -199,13 +229,15 @@ function App(){
   return <div className="site">
     <header className={scrolled?'nav-wrap scrolled':'nav-wrap'}><div className="header-main"><div className="brand-lockup"><a className="brand" href="#top" aria-label="AA Associate home"><span className="brand-arc" aria-hidden="true" /><img src={A+'aa-associate-logo-new-j.png'} alt="AA Associate logo" /></a><a className="header-brand-name" href="#top" aria-label="AA Associate homepage"><span>AA Associate</span></a></div><nav className={menuOpen?'nav open':'nav'} aria-label="Main navigation"><button onClick={()=>scrollTo('top')}><span>Home</span></button><button onClick={()=>scrollTo('services')}><span>Service</span></button><button onClick={()=>scrollTo('projects')}><span>Portfolio</span></button><button onClick={()=>openContact()}><span>Contact</span></button></nav><div className="header-actions"><a className="header-whatsapp" href="https://wa.me/923062614528" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp"><MessageCircle size={19}/></a><button className="header-quote" onClick={()=>openContact()}>Get a Quote <ArrowUpRight size={15}/></button></div><button className="menu-toggle" onClick={()=>setMenuOpen(!menuOpen)} aria-label={menuOpen?'Close menu':'Open menu'}>{menuOpen?<X/>:<Menu/>}</button></div></header>
     <main id="top" className="preview-homepage">
-      <section className="hero hero-slider section-pad" style={{'--hero-poster':`url(${A}media/aa-associate-hero-poster.jpg)`}} aria-labelledby="hero-title">
+      <section className="hero hero-slider section-pad" style={{'--hero-poster':`url(${HERO_VIDEO_POSTER})`}} aria-labelledby="hero-title">
         <div className="hero-copy reveal">
           <h1 id="hero-title">{heroSlides[heroSlide].title}</h1>
           <p className="lead">{heroSlides[heroSlide].description}</p>
           <div className="hero-actions"><button className="button dark" onClick={()=>scrollTo('projects')}>See more works <ArrowUpRight size={18}/></button><button className="text-link highlight-link" onClick={()=>openContact()}>Start a project <ArrowUpRight size={18}/></button></div>
         </div>
-        <div className="hero-background-media" aria-hidden="true"><video autoPlay={HERO_VIDEO_ENABLED} muted loop playsInline preload={HERO_VIDEO_ENABLED?'metadata':'none'} poster={A+'media/aa-associate-hero-poster.jpg'}><source src={A+'media/aa-associate-hero.webm'} type="video/webm"/><source src={A+'media/aa-associate-hero.mp4'} type="video/mp4"/></video></div>
+        <div className="hero-background-media" aria-hidden="true">
+          {WEEKDAY_HERO_VIDEOS.map((video,index)=><video key={video.key} ref={element=>{heroVideoRefs.current[index]=element}} className={`hero-weekday-video${index===heroVideoIndex?' is-active':''}`} muted playsInline loop={false} preload={index===heroVideoIndex&&HERO_VIDEO_ENABLED?'auto':'metadata'} poster={HERO_VIDEO_POSTER} onCanPlay={event=>{if(index===heroVideoIndex&&HERO_VIDEO_ENABLED)event.currentTarget.play().catch(()=>{})}} onEnded={()=>advanceHeroVideo(index)} onError={()=>advanceHeroVideo(index)}><source src={A+video.webm} type="video/webm"/><source src={A+video.mp4} type="video/mp4"/></video>)}
+        </div>
       </section>
       <section id="about" className="who-we-are section-pad" aria-labelledby="who-we-are-title"><div className="who-we-are-label"><span className="rule"></span><p className="eyebrow">WHO WE ARE</p><span className="who-we-are-location">Karachi · Pakistan</span></div><div className="who-we-are-content"><h2 id="who-we-are-title">Furniture first. Interiors made around you.</h2><p>Our experience in this field dates back to before 1985. Today, AA Associate designs and makes custom sofas and furniture, bringing that experience to residential, office and commercial interiors—from planning and joinery through to installation.</p><a className="text-link" href={SITE_ROUTES.about} onClick={event=>{event.preventDefault();openInfoPage('about')}}>Explore our services <ArrowUpRight size={16}/></a></div></section><section className="trust-strip section-pad compact-trust-strip"><p>Built around your brief</p><div><span><Sofa size={17} strokeWidth={1.7} aria-hidden="true"/>Custom sofas</span><span><Hammer size={17} strokeWidth={1.7} aria-hidden="true"/>Furniture making</span><span><HardHat size={17} strokeWidth={1.7} aria-hidden="true"/>Interior execution</span></div></section>
       <ServiceSection onContact={openContact}/>
