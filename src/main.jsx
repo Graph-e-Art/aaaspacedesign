@@ -125,17 +125,11 @@ function App(){
   useEffect(()=>{ const onScroll=()=>setScrolled(window.scrollY>12); onScroll(); window.addEventListener('scroll',onScroll,{passive:true}); return()=>window.removeEventListener('scroll',onScroll) },[])
   useEffect(()=>{if(window.location.pathname==='/projects.html')return;fetchProjects('', '', 5, '', true).then(result=>setCurrentProjects(result.projects||[])).catch(()=>setCurrentProjects([]));fetch('/api/clients.php').then(response=>response.json()).then(result=>{if(result.ok&&Array.isArray(result.clients)){setClients(result.clients);const clientId=new URLSearchParams(window.location.search).get('client_id');const linkedClient=result.clients.find(client=>String(client.id)===clientId);if(linkedClient)openClientProjects(linkedClient)}}).catch(()=>{});const projectId=new URLSearchParams(window.location.search).get('project_id');if(projectId)fetchProjects('', '', 1, '', false, projectId).then(result=>{if(result.projects?.[0])openDynamicProject(result.projects[0])}).catch(()=>{}) },[])
   useEffect(()=>{ if(window.location.pathname==='/projects.html'||window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; const timer=window.setInterval(()=>setHeroSlide(slide=>(slide+1)%3),6500); return()=>window.clearInterval(timer) },[])
-  const advanceHeroVideo=(index)=>{
-    if(!HERO_VIDEO_ENABLED||index!==heroVideoIndex)return
-    const nextIndex=(index+1)%WEEKDAY_HERO_VIDEOS.length
-    const currentVideo=heroVideoRefs.current[index]
-    const nextVideo=heroVideoRefs.current[nextIndex]
-    if(!nextVideo)return
-    nextVideo.currentTime=0
-    nextVideo.play().catch(()=>{})
-    setHeroVideoIndex(nextIndex)
-    window.setTimeout(()=>currentVideo?.pause(),700)
-  }
+  useEffect(()=>{
+    if(!HERO_VIDEO_ENABLED)return
+    const timer=window.setInterval(()=>setHeroVideoIndex(new Date().getDay()),60*1000)
+    return()=>window.clearInterval(timer)
+  },[])
   useEffect(()=>{
     if(!HERO_VIDEO_ENABLED)return
     const currentVideo=heroVideoRefs.current[heroVideoIndex]
@@ -237,7 +231,7 @@ function App(){
           <div className="hero-actions"><button className="button dark" onClick={()=>scrollTo('projects')}>See more works <ArrowUpRight size={18}/></button><button className="text-link highlight-link" onClick={()=>openContact()}>Start a project <ArrowUpRight size={18}/></button></div>
         </div>
         <div className="hero-background-media" aria-hidden="true">
-          {WEEKDAY_HERO_VIDEOS.map((video,index)=><video key={video.key} ref={element=>{heroVideoRefs.current[index]=element}} className={`hero-weekday-video${index===heroVideoIndex?' is-active':''}`} muted playsInline loop={false} preload={index===heroVideoIndex&&HERO_VIDEO_ENABLED?'auto':'metadata'} poster={HERO_VIDEO_POSTER} onCanPlay={event=>{if(index===heroVideoIndex&&HERO_VIDEO_ENABLED)event.currentTarget.play().catch(()=>{})}} onEnded={()=>advanceHeroVideo(index)} onError={()=>advanceHeroVideo(index)}><source src={HERO_VIDEO_MEDIA+video.webm} type="video/webm"/><source src={HERO_VIDEO_MEDIA+video.mp4} type="video/mp4"/></video>)}
+          {WEEKDAY_HERO_VIDEOS.map((video,index)=><video key={video.key} ref={element=>{heroVideoRefs.current[index]=element}} className={`hero-weekday-video${index===heroVideoIndex?' is-active':''}`} muted playsInline loop preload={index===heroVideoIndex&&HERO_VIDEO_ENABLED?'auto':'metadata'} poster={HERO_VIDEO_POSTER} onCanPlay={event=>{if(index===heroVideoIndex&&HERO_VIDEO_ENABLED)event.currentTarget.play().catch(()=>{})}}><source src={HERO_VIDEO_MEDIA+video.webm} type="video/webm"/><source src={HERO_VIDEO_MEDIA+video.mp4} type="video/mp4"/></video>)}
         </div>
       </section>
       <section id="about" className="who-we-are section-pad" aria-labelledby="who-we-are-title"><div className="who-we-are-label"><span className="rule"></span><p className="eyebrow">WHO WE ARE</p><span className="who-we-are-location">Karachi · Pakistan</span></div><div className="who-we-are-content"><h2 id="who-we-are-title">Furniture first. Interiors made around you.</h2><p>Our experience in this field dates back to before 1985. Today, AA Associate designs and makes custom sofas and furniture, bringing that experience to residential, office and commercial interiors—from planning and joinery through to installation.</p><a className="text-link" href={SITE_ROUTES.about} onClick={event=>{event.preventDefault();openInfoPage('about')}}>Explore our services <ArrowUpRight size={16}/></a></div></section><section className="trust-strip section-pad compact-trust-strip"><p>Built around your brief</p><div><span><Sofa size={17} strokeWidth={1.7} aria-hidden="true"/>Custom sofas</span><span><Hammer size={17} strokeWidth={1.7} aria-hidden="true"/>Furniture making</span><span><HardHat size={17} strokeWidth={1.7} aria-hidden="true"/>Interior execution</span></div></section>
