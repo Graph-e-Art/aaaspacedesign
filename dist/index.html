@@ -15,22 +15,36 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
     <noscript><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
     <style>
-      .site-boot{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:2rem;background:#fff;color:#1c1c1c;font:16px/1.5 Inter,Arial,sans-serif;text-align:center}
-      .site-boot-content{max-width:32rem}
-      .site-boot h1{margin:0 0 1rem;font-size:clamp(2rem,8vw,3.5rem);letter-spacing:-.06em}
-      .site-boot p{margin:.5rem 0;color:#535353}
-      .site-boot-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.75rem;margin-top:1.25rem}
-      .site-boot-actions a{min-height:44px;display:inline-flex;align-items:center;padding:.7rem 1rem;background:#1c1c1c;color:#fff;text-decoration:none;border-radius:3px;font-size:.9rem;font-weight:600}
+      .site-boot{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:1.25rem;background:#fbfaf7;color:#242321;font:400 16px/1.55 Inter,Arial,sans-serif;text-align:center}
+      .site-boot-content{width:min(100%,30rem);padding:clamp(1.4rem,5vw,2.4rem);background:#fff;border:1px solid #e8ded4;box-shadow:0 16px 44px rgba(36,35,33,.06)}
+      .site-boot-brand{display:flex;align-items:center;justify-content:center;gap:.8rem;margin-bottom:1rem}
+      .site-boot-logo{width:54px;height:35px;object-fit:contain}
+      .site-boot h1{margin:0;color:#242321;font-family:Orbitron,'Helvetica Neue',Arial,sans-serif;font-size:clamp(1rem,4.7vw,1.45rem);font-weight:600;letter-spacing:.025em;line-height:1.2}
+      .site-boot p{margin:0;color:#625c57;font-size:.9rem;text-wrap:pretty}
+      .site-boot-progress{width:3rem;height:2px;margin:1.1rem auto 0;overflow:hidden;background:#e8ded4}
+      .site-boot-progress::before{content:"";display:block;width:38%;height:100%;background:#8a5a44;animation:site-boot-progress 1.8s ease-in-out infinite}
+      @keyframes site-boot-progress{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
+      .site-boot-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:.65rem;margin-top:1.2rem}
+      .site-boot-actions a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:.68rem 1rem;border:1px solid #242321;background:#242321;color:#fff;text-decoration:none;border-radius:2px;font-size:.84rem;font-weight:600;transition:background-color .18s ease,border-color .18s ease}
+      .site-boot-actions a:first-child{background:#8a5a44;border-color:#8a5a44}
+      .site-boot-actions a:hover{background:#625c57;border-color:#625c57}
+      .site-boot-actions a:focus-visible{outline:2px solid #8a5a44;outline-offset:3px}
+      @media(max-width:380px){.site-boot-content{padding:1.25rem}.site-boot-actions{flex-direction:column}.site-boot-actions a{width:100%}}
+      @media(prefers-reduced-motion:reduce){.site-boot-progress::before{animation:none;transform:translateX(90%)}}
     </style>
     <script type="module" crossorigin src="/assets/index-2.js?v=fe08155ed40a"></script>
     <link rel="preload" as="style" href="/assets/index-2.css?v=fe08155ed40a" onload="this.onload=null;this.rel='stylesheet'" />
-  </head>
+</head>
   <body>
     <div id="root">
       <main class="site-boot" aria-labelledby="site-boot-title">
         <div class="site-boot-content">
-          <h1 id="site-boot-title">AA Associate</h1>
+          <div class="site-boot-brand">
+            <img class="site-boot-logo" src="/assets/aa-associate-loader.webp" width="144" height="92" alt="" fetchpriority="high" />
+            <h1 id="site-boot-title">AA Associate</h1>
+          </div>
           <p role="status">Loading our website. If it does not open, contact us directly.</p>
+          <div class="site-boot-progress" aria-hidden="true"></div>
           <div class="site-boot-actions">
             <a href="https://wa.me/923062614528">WhatsApp</a>
             <a href="tel:+923062614528">Call +92 306 2614528</a>
