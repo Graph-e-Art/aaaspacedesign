@@ -68,14 +68,18 @@ if (empty($_SESSION['admin_csrf_token'])) {
 $csrfToken = (string)$_SESSION['admin_csrf_token'];
 $deployPassword = (string) env_value($env, 'DEPLOY_PASSWORD', '');
 $deployBranch = (string) env_value($env, 'DEPLOY_BRANCH', 'main-g247');
-$deployRepoPath = rtrim((string) env_value($env, 'DEPLOY_REPO_PATH', dirname(__DIR__)), '/');
+$deployRepoPath = rtrim((string) env_value($env, 'DEPLOY_REPO_PATH', '/home/aaspaced/domains/aaspacedesign.com/aaaspacedesign.git'), '/');
+$deployWorkTree = rtrim((string) env_value($env, 'DEPLOY_WORK_TREE', '/home/aaspaced/domains/aaspacedesign.com/public_html'), '/');
 $deployGithubUrl = (string) env_value($env, 'DEPLOY_GITHUB_URL', 'https://github.com/Graph-e-Art/aaaspacedesign');
 $deployUnlocked = !empty($_SESSION['deploy_authenticated']);
 $deployMessage = '';
 $deployMessageType = 'info';
 $deployTerminalOutput = '';
-function admin_git(string $repoPath, array $arguments): string {
-    $command = 'git -C ' . escapeshellarg($repoPath);
+function admin_git(string $repoPath, array $arguments, string $workTree = ''): string {
+    $isBareRepository = is_file($repoPath . '/HEAD') && is_dir($repoPath . '/objects') && !is_dir($repoPath . '/.git');
+    $command = $isBareRepository
+        ? 'git --git-dir=' . escapeshellarg($repoPath) . ' --work-tree=' . escapeshellarg($workTree)
+        : 'git -C ' . escapeshellarg($repoPath);
     foreach ($arguments as $argument) { $command .= ' ' . escapeshellarg($argument); }
     return (string) shell_exec($command . ' 2>&1');
 }
@@ -143,38 +147,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && str_starts_with((string)($_POST['ac
         $deployMessage = 'Deployment controls locked.';
         $deployMessageType = 'success';
     } elseif ($deployUnlocked && hash_equals($csrfToken, (string)($_POST['csrf_token'] ?? ''))) {
-        if (!is_dir($deployRepoPath) || !is_dir($deployRepoPath . '/.git')) {
-            $deployMessage = 'Repository path is not a Git checkout. Set DEPLOY_REPO_PATH in /home/aaspaced/cred/.env.';
+        if (!is_dir($deployRepoPath) || (!is_dir($deployRepoPath . '/.git') && !(is_file($deployRepoPath . '/HEAD') && is_dir($deployRepoPath . '/objects')))) {
+            $deployMessage = 'Repository path is not a valid DirectAdmin Git repository. Set DEPLOY_REPO_PATH in /home/aaspaced/cred/.env.';
             $deployMessageType = 'error';
         } else {
             $deployTitle = trim((string)($_POST['commit_title'] ?? ''));
             $deployBody = trim((string)($_POST['commit_body'] ?? ''));
             switch ($deployAction) {
                 case 'deploy_status':
-                    $deployTerminalOutput = admin_git($deployRepoPath, ['status', '--short', '--branch']);
+                    $deployTerminalOutput = admin_git($deployRepoPath, ['status', '--short', '--branch'], $deployWorkTree);
                     break;
                 case 'deploy_pull':
-                    $deployTerminalOutput = admin_git($deployRepoPath, ['fetch', 'origin', $deployBranch]);
-                    $deployTerminalOutput .= admin_git($deployRepoPath, ['checkout', $deployBranch]);
-                    $deployTerminalOutput .= admin_git($deployRepoPath, ['pull', '--ff-only', 'origin', $deployBranch]);
+                    $deployTerminalOutput = admin_git($deployRepoPath, ['fetch', 'origin', $deployBranch], $deployWorkTree);
+                    $deployTerminalOutput .= admin_git($deployRepoPath, ['checkout', $deployBranch], $deployWorkTree);
+                    $deployTerminalOutput .= admin_git($deployRepoPath, ['pull', '--ff-only', 'origin', $deployBranch], $deployWorkTree);
                     break;
                 case 'deploy_force_pull':
-                    $deployTerminalOutput = admin_git($deployRepoPath, ['fetch', 'origin', $deployBranch]);
-                    $deployTerminalOutput .= admin_git($deployRepoPath, ['checkout', $deployBranch]);
-                    $deployTerminalOutput .= admin_git($deployRepoPath, ['reset', '--hard', 'origin/' . $deployBranch]);
-                    $deployTerminalOutput .= admin_git($deployRepoPath, ['clean', '-fd']);
+                    $deployTerminalOutput = admin_git($deployRepoPath, ['fetch', 'origin', $deployBranch], $deployWorkTree);
+                    $deployTerminalOutput .= admin_git($deployRepoPath, ['checkout', $deployBranch], $deployWorkTree);
+                    $deployTerminalOutput .= admin_git($deployRepoPath, ['reset', '--hard', 'origin/' . $deployBranch], $deployWorkTree);
+                    $deployTerminalOutput .= admin_git($deployRepoPath, ['clean', '-fd'], $deployWorkTree);
                     break;
                 case 'deploy_undo':
-                    $deployTerminalOutput = admin_git($deployRepoPath, ['reset', '--hard', 'HEAD']);
+                    $deployTerminalOutput = admin_git($deployRepoPath, ['reset', '--hard', 'HEAD'], $deployWorkTree);
                     break;
                 case 'deploy_push':
                     if ($deployTitle === '') {
                         $deployMessage = 'Commit title is required before pushing.';
                         $deployMessageType = 'error';
                     } else {
-                        $deployTerminalOutput = admin_git($deployRepoPath, ['add', '-A']);
-                        $deployTerminalOutput .= admin_git($deployRepoPath, ['commit', '-m', $deployTitle, '-m', $deployBody]);
-                        $deployTerminalOutput .= admin_git($deployRepoPath, ['push', 'origin', $deployBranch]);
+                        $deployTerminalOutput = admin_git($deployRepoPath, ['add', '-A'], $deployWorkTree);
+                        $deployTerminalOutput .= admin_git($deployRepoPath, ['commit', '-m', $deployTitle, '-m', $deployBody], $deployWorkTree);
+                        $deployTerminalOutput .= admin_git($deployRepoPath, ['push', 'origin', $deployBranch], $deployWorkTree);
                     }
                     break;
                 default:
@@ -914,12 +918,12 @@ function whatsapp_url(string $phone, string $name): string {
 $deployLastTitle = '';
 $deployLastBody = '';
 if ($deployUnlocked && is_dir($deployRepoPath . '/.git')) {
-    $deployLastCommit = admin_git($deployRepoPath, ['log', '-1', '--pretty=%s%n%n%b']);
+    $deployLastCommit = admin_git($deployRepoPath, ['log', '-1', '--pretty=%s%n%n%b'], $deployWorkTree);
     $deployParts = preg_split("/\R\R/", trim($deployLastCommit), 2);
     $deployLastTitle = trim((string)($deployParts[0] ?? ''));
     $deployLastBody = trim((string)($deployParts[1] ?? ''));
     if ($deployTerminalOutput === '' && $deployLastCommit !== '') {
-        $deployTerminalOutput = "Current branch and last commit:\n" . admin_git($deployRepoPath, ['status', '--short', '--branch']) . "\n" . $deployLastCommit;
+        $deployTerminalOutput = "Current branch and last commit:\n" . admin_git($deployRepoPath, ['status', '--short', '--branch'], $deployWorkTree) . "\n" . $deployLastCommit;
     }
 }
 ?>
@@ -928,9 +932,9 @@ if ($deployUnlocked && is_dir($deployRepoPath . '/.git')) {
 <?php if (!$deployUnlocked): ?>
 <section class="deploy-panel"><h2>Unlock deployment controls</h2><p class="deploy-muted">Your admin login is valid. Enter the separate deployment password from the private environment file.</p><?php if ($deployPassword === ''): ?><p class="deploy-notice error">DEPLOY_PASSWORD is not configured in /home/aaspaced/cred/.env.</p><?php endif; ?><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="action" value="deploy_unlock"><label class="deploy-form-field">Deployment password<input type="password" name="password" autocomplete="current-password" required></label><div class="deploy-actions"><button type="submit">Unlock console</button></div></form></section>
 <?php else: ?>
-<section class="deploy-panel"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap"><div><h2>Git Deployment</h2><p class="deploy-muted">Review Terminal History after each command. Force Pull and Undo Local discard local changes.</p></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="action" value="deploy_lock"><button type="submit" class="secondary">Lock console</button></form></div><div class="deploy-meta"><div><small>Target branch</small><code><?= h($deployBranch) ?></code></div><div><small>Repository path</small><code><?= h($deployRepoPath) ?></code></div><div><small>GitHub repository</small><a href="<?= h($deployGithubUrl) ?>" target="_blank" rel="noopener">Open repository</a></div></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><div class="deploy-actions"><button type="submit" name="action" value="deploy_status" class="secondary">Check Status</button><button type="submit" name="action" value="deploy_pull">Standard Pull</button><button type="submit" name="action" value="deploy_force_pull" class="warning" onclick="return confirm('Force Pull will discard local changes and untracked files. Continue?')">Force Pull</button><button type="submit" name="action" value="deploy_undo" class="danger" onclick="return confirm('Undo Local will reset this checkout to HEAD and discard local changes. Continue?')">Undo Local</button></div><label class="deploy-form-field">Commit title<input name="commit_title" value="<?= h($deployLastTitle) ?>" maxlength="180"></label><label class="deploy-form-field">Extended description<textarea name="commit_body" maxlength="5000"><?= h($deployLastBody) ?></textarea></label><div class="deploy-actions"><button type="submit" name="action" value="deploy_push" onclick="return confirm('Push all local changes to origin/<?= h($deployBranch) ?>?')">Push to GitHub</button></div></form></section>
+<section class="deploy-panel"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap"><div><h2>Git Deployment</h2><p class="deploy-muted">Review Terminal History after each command. Force Pull and Undo Local discard local changes.</p></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="action" value="deploy_lock"><button type="submit" class="secondary">Lock console</button></form></div><div class="deploy-meta"><div><small>Target branch</small><code><?= h($deployBranch) ?></code></div><div><small>Repository path</small><code><?= h($deployRepoPath) ?></code><small>Working tree</small><code><?= h($deployWorkTree) ?></code></div><div><small>GitHub repository</small><a href="<?= h($deployGithubUrl) ?>" target="_blank" rel="noopener">Open repository</a></div></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><div class="deploy-actions"><button type="submit" name="action" value="deploy_status" class="secondary">Check Status</button><button type="submit" name="action" value="deploy_pull">Standard Pull</button><button type="submit" name="action" value="deploy_force_pull" class="warning" onclick="return confirm('Force Pull will discard local changes and untracked files. Continue?')">Force Pull</button><button type="submit" name="action" value="deploy_undo" class="danger" onclick="return confirm('Undo Local will reset this checkout to HEAD and discard local changes. Continue?')">Undo Local</button></div><label class="deploy-form-field">Commit title<input name="commit_title" value="<?= h($deployLastTitle) ?>" maxlength="180"></label><label class="deploy-form-field">Extended description<textarea name="commit_body" maxlength="5000"><?= h($deployLastBody) ?></textarea></label><div class="deploy-actions"><button type="submit" name="action" value="deploy_push" onclick="return confirm('Push all local changes to origin/<?= h($deployBranch) ?>?')">Push to GitHub</button></div></form></section>
 <?php endif; ?>
-<section class="deploy-panel"><h2>Terminal History</h2><p class="deploy-muted">Git output is escaped before display and common keywords are highlighted.</p><div class="deploy-terminal"><?= $deployTerminalOutput !== '' ? admin_terminal_html($deployTerminalOutput) : 'No Git command output yet.' ?></div></section><p class="deploy-muted">Keep DEPLOY_PASSWORD and DEPLOY_REPO_PATH in <code>/home/aaspaced/cred/.env</code>. Never commit the private environment file.</p>
+<section class="deploy-panel"><h2>Terminal History</h2><p class="deploy-muted">Git output is escaped before display and common keywords are highlighted.</p><div class="deploy-terminal"><?= $deployTerminalOutput !== '' ? admin_terminal_html($deployTerminalOutput) : 'No Git command output yet.' ?></div></section><p class="deploy-muted">Keep DEPLOY_PASSWORD, DEPLOY_REPO_PATH, and DEPLOY_WORK_TREE in <code>/home/aaspaced/cred/.env</code>. Never commit the private environment file.</p>
 </section>
 <?php endif; ?>
 <?php if ($activeTab === 'messages'): ?><section class="list">
