@@ -6,6 +6,10 @@ deployment:
     - export DEPLOYPATH=$HOME/domains/aaspacedesign.com/public_html/
     # Rebuild the Vite bundle so source changes (for example the WhatsApp number in src/) reach the live site. The build log is written to $HOME/build-deploy.log.
     - (set -e; if command -v pnpm >/dev/null 2>&1; then pnpm install --frozen-lockfile && pnpm run build; elif command -v npm >/dev/null 2>&1; then npm install --no-audit --no-fund && npm run build; else echo 'Neither pnpm nor npm is available'; exit 1; fi; echo BUILD_EXIT=$?; ls -l assets/index-2.js dist/index.html dist/about.html dist/faq.html dist/privacy-policy.html) > $HOME/build-deploy.log 2>&1
+    - /bin/mkdir -p "$DEPLOYPATH/media/hero-weekday"
+    - /bin/cp -R media/hero-weekday/. "$DEPLOYPATH/media/hero-weekday/"
+    - /bin/chmod 755 "$DEPLOYPATH/media/hero-weekday"
+    - /bin/chmod 644 "$DEPLOYPATH/media/hero-weekday"/*
     - /bin/cp -R dist/. $DEPLOYPATH
     - /bin/cp dist/about.html dist/faq.html dist/privacy-policy.html $DEPLOYPATH
     - /bin/cp dist/info-pages.css $DEPLOYPATH/info-pages.css

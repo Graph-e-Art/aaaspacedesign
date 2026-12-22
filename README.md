@@ -91,6 +91,12 @@ database/
 public/
   Static public assets, manifest, icons, and route manifest
 
+media/
+  hero-weekday/            Seven approved MP4 clips and WebM fallbacks
+
+skills/
+  aa-weekday-hero/SKILL.md Project workflow for weekday hero updates
+
 dist/
   Generated production output used by cPanel deployment
 
@@ -99,9 +105,13 @@ scripts/
 
 .cpanel.yml                cPanel deployment tasks
 CPANEL-DEPLOYMENT.md       Detailed deployment and migration notes
+ROADMAP.md                 Approved weekday hero mapping and release criteria
+skills/aa-weekday-hero/    Repository-scoped weekday video workflow
 brand-spec.md              Brand and asset rules
 ideas.md                   Design direction and content ground truth
 ```
+
+The weekday hero manifest is in `src/main.jsx`; the approved seven-day map, clip ranges, and public URLs are in `ROADMAP.md`. Keep the actual video files in the repository's `media/hero-weekday/` directory so cPanel serves them from the website domain, not from Google Drive.
 
 ## Public pages and routes
 
@@ -249,9 +259,12 @@ Recommended deployment steps:
 `.cpanel.yml` currently:
 
 - Builds the Vite project with pnpm, with npm fallback.
-- Copies `dist/.` to `$HOME/public_html/` by default.
+- Copies `dist/.` to `$HOME/domains/aaspacedesign.com/public_html/` for the current main domain.
 - Copies `index-3.html` and root `assets/`.
+- Copies `media/hero-weekday/` into the domain's public `/media/hero-weekday/` path and sets video files to public-readable permissions.
 - Copies `api/`, `admin/`, `config/`, and `prj-deploy.php`.
+
+For the approved day-to-video mapping and live URLs, see `ROADMAP.md`; for the update, push, and deployment procedure, see `skills/aa-weekday-hero/SKILL.md` and `CPANEL-DEPLOYMENT.md`.
 
 If the domain is an addon domain, update `DEPLOYPATH` to the actual addon document root. Do not assume `$HOME/public_html/` is correct for every cPanel domain.
 

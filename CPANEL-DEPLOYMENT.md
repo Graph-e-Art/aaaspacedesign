@@ -10,16 +10,29 @@ The repository contains a Vite React source project. cPanel was serving the sour
 2. Confirm deployment branch is `main-g247`.
 3. Keep the repository's `.cpanel.yml` enabled.
 4. Check `DEPLOYPATH` in `.cpanel.yml`:
-   - Main domain: `$HOME/public_html/`
+   - Current main domain: `$HOME/domains/aaspacedesign.com/public_html/`
    - Addon domain: replace it with the addon's actual document root, for example `$HOME/example.com/`.
 5. Run **Update from Remote** / **Pull or Fetch**.
 6. Run **Deploy HEAD Commit**.
 7. Confirm the deployment log contains successful `npm install`, `npm run build`, and copy steps.
 8. Clear browser cache and test the domain in a private window.
 
-The approved client page is now `index.html`. The previous homepage is preserved as `index-3.html`. The deployment hook copies `dist/.` (including `projects.html`), the `index-3.html` backup, and root `assets/` into the selected document root, so cPanel does not need Node.js or npm for deployment. The root `index.html` and `assets/` fallback also allow the site to work when cPanel points the domain directly at the Git checkout.
+The approved client page is now `index.html`. The previous homepage is preserved as `index-3.html`. The deployment hook copies `dist/.` (including `projects.html`), the `index-3.html` backup, root `assets/`, and `media/hero-weekday/` into the selected document root, so cPanel does not need Node.js or npm for media deployment. The root `index.html` and `assets/` fallback also allow the site to work when cPanel points the domain directly at the Git checkout.
 
 When the shared React source changes, run `pnpm build`. It refreshes the homepage and `projects.html` archive bundle references, then writes both pages and their assets into `dist/` without replacing the source pages. Commit the generated outputs, push them, then deploy that commit from cPanel.
+
+## Weekday hero video assets
+
+The source-controlled hero clips live in `media/hero-weekday/`. The cPanel deployment hook copies that directory to `$DEPLOYPATH/media/hero-weekday/` and sets the files to mode `644`. Production URLs use the website domain, for example:
+
+```text
+https://aaspacedesign.com/media/hero-weekday/tuesday-aa-hero-house.mp4
+https://aaspacedesign.com/media/hero-weekday/tuesday-aa-hero-house.webm
+```
+
+The approved weekday map and all seven public paths are maintained in `ROADMAP.md`. Keep `HERO_VIDEO_MEDIA` as `/media/` and manifest filenames relative to it (`hero-weekday/<filename>`), so the URL does not become `/media/media/...`. Do not use Google Drive as the production URL; only deploy the repository-hosted MP4 and WebM assets.
+
+After deployment, verify all seven MP4 and seven WebM URLs for successful public responses and correct video content types, then load the homepage for the current local weekday. A 403 from an agent sandbox may be caused by host ingress protection; confirm from an allowed browser or cPanel before diagnosing the deployment.
 
 ## If domain still shows blank page
 

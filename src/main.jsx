@@ -16,13 +16,13 @@ const HERO_VIDEO_ENABLED=!window.matchMedia('(prefers-reduced-motion: reduce)').
 const HERO_VIDEO_POSTER=A+'media/aa-associate-hero-poster.jpg'
 const HERO_VIDEO_MEDIA='/media/'
 const WEEKDAY_HERO_VIDEOS=[
-  {key:'sunday',label:'Sunday',mp4:'media/hero-weekday/sunday-green-chair.mp4',webm:'media/hero-weekday/sunday-green-chair.webm'},
-  {key:'monday',label:'Monday',mp4:'media/hero-weekday/monday-bedroom.mp4',webm:'media/hero-weekday/monday-bedroom.webm'},
-  {key:'tuesday',label:'Tuesday',mp4:'media/hero-weekday/tuesday-taro-bistro.mp4',webm:'media/hero-weekday/tuesday-taro-bistro.webm'},
-  {key:'wednesday',label:'Wednesday',mp4:'media/hero-weekday/wednesday-drawing-room.mp4',webm:'media/hero-weekday/wednesday-drawing-room.webm'},
-  {key:'thursday',label:'Thursday',mp4:'media/hero-weekday/thursday-united-gypsum.mp4',webm:'media/hero-weekday/thursday-united-gypsum.webm'},
-  {key:'friday',label:'Friday',mp4:'media/hero-weekday/friday-tv-trolley.mp4',webm:'media/hero-weekday/friday-tv-trolley.webm'},
-  {key:'saturday',label:'Saturday',mp4:'media/hero-weekday/saturday-office-table.mp4',webm:'media/hero-weekday/saturday-office-table.webm'},
+  {key:'sunday',label:'Sunday',mp4:'hero-weekday/sunday-green-chair.mp4',webm:'hero-weekday/sunday-green-chair.webm'},
+  {key:'monday',label:'Monday',mp4:'hero-weekday/monday-bedroom.mp4',webm:'hero-weekday/monday-bedroom.webm'},
+  {key:'tuesday',label:'Tuesday',mp4:'hero-weekday/tuesday-aa-hero-house.mp4',webm:'hero-weekday/tuesday-aa-hero-house.webm'},
+  {key:'wednesday',label:'Wednesday',mp4:'hero-weekday/wednesday-drawing-room.mp4',webm:'hero-weekday/wednesday-drawing-room.webm'},
+  {key:'thursday',label:'Thursday',mp4:'hero-weekday/thursday-united-gypsum.mp4',webm:'hero-weekday/thursday-united-gypsum.webm'},
+  {key:'friday',label:'Friday',mp4:'hero-weekday/friday-aa-hero-sofa-blue.mp4',webm:'hero-weekday/friday-aa-hero-sofa-blue.webm'},
+  {key:'saturday',label:'Saturday',mp4:'hero-weekday/saturday-office-table.mp4',webm:'hero-weekday/saturday-office-table.webm'},
 ]
 const CLIENT_FALLBACK = ['Move n Pick Hotel', 'Sanober Yasir Salon', 'Bank Islami', 'Classic Ink', 'Uniferoz', 'Efroze Pharma', 'Askari Life Insurance', 'United Gypsum', 'Marriott Hotels & Resorts', 'Ambiace Boutique Art Hotel', 'Reko Diq Mining Company', 'Al Fauz Travel Agency', 'the Owis Nest Restaurant', 'Karachi Paint House', 'Hongshao Restaurant', 'Artibe BPO', 'Raqami Islamic Digital bank', 'Lucky Cement', 'Fecto Cement', 'Efro Tech', "Gerry's Danata", 'International Brand Limited', 'BMS Associates', '300+ Residential Projects'].map((name,index)=>({id:null,name,slug:`preview-${index}`,project_count:0}))
 const driveAsset=(name)=>A+'drive-gallery/selected/'+name
