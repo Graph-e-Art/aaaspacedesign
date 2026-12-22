@@ -54,7 +54,8 @@ if ($databaseError !== ''): ?>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f2eb;color:#3d3a35;font:15px Arial,sans-serif}.card{width:min(560px,calc(100% - 40px));background:#fff;padding:32px;border:1px solid #e6dfd3;box-shadow:0 18px 50px #3d3a3512}h1{margin:0 0 12px;font-size:26px}p{color:#736c63;line-height:1.6}a{color:#665849;font-weight:700}</style></head><body><main class="card"><h1>Admin setup needs one check</h1><p><?= h($databaseError) ?></p><p>Confirm that <code>/home/aaspaced/cred/.env</code> contains <code>DB_HOST</code>, <code>DB_NAME</code>, <code>DB_USER</code>, and <code>DB_PASS</code>, then confirm the MySQL user has access to the database.</p><p><a href="/admin/">Return to login</a></p></main></body></html>
 <?php exit; endif;
 
-$activeTab = (($_GET['tab'] ?? $_POST['tab'] ?? 'messages') === 'projects') ? 'projects' : 'messages';
+$requestedTab = (string)($_GET['tab'] ?? $_POST['tab'] ?? 'messages');
+$activeTab = in_array($requestedTab, ['messages', 'projects', 'deploy'], true) ? $requestedTab : 'messages';
 $projectMessage = '';
 $projectError = '';
 $clientMessage = '';
@@ -65,6 +66,26 @@ if (empty($_SESSION['admin_csrf_token'])) {
     $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
 }
 $csrfToken = (string)$_SESSION['admin_csrf_token'];
+$deployPassword = (string) env_value($env, 'DEPLOY_PASSWORD', '');
+$deployBranch = (string) env_value($env, 'DEPLOY_BRANCH', 'main-g247');
+$deployRepoPath = rtrim((string) env_value($env, 'DEPLOY_REPO_PATH', dirname(__DIR__)), '/');
+$deployGithubUrl = (string) env_value($env, 'DEPLOY_GITHUB_URL', 'https://github.com/Graph-e-Art/aaaspacedesign');
+$deployUnlocked = !empty($_SESSION['deploy_authenticated']);
+$deployMessage = '';
+$deployMessageType = 'info';
+$deployTerminalOutput = '';
+function admin_git(string $repoPath, array $arguments): string {
+    $command = 'git -C ' . escapeshellarg($repoPath);
+    foreach ($arguments as $argument) { $command .= ' ' . escapeshellarg($argument); }
+    return (string) shell_exec($command . ' 2>&1');
+}
+function admin_terminal_html(string $output): string {
+    $safe = htmlspecialchars($output, ENT_QUOTES, 'UTF-8');
+    $safe = preg_replace('/\b(error|fatal|failed|failure|abort(?:ing)?)\b/i', '<span class="deploy-error">$1</span>', $safe) ?? $safe;
+    $safe = preg_replace('/\b(success|successful|completed|up-to-date)\b/i', '<span class="deploy-success">$1</span>', $safe) ?? $safe;
+    $safe = preg_replace('/(Already up to date|Everything up-to-date)/i', '<span class="deploy-info">$1</span>', $safe) ?? $safe;
+    return nl2br($safe, false);
+}
 function find_featured_slot_conflict(PDO $pdo, int $featuredOrder, ?int $exceptProjectId = null): ?array {
     $sql = 'SELECT id, title FROM projects WHERE featured_order = :featured_order';
     $params = [':featured_order' => $featuredOrder];
@@ -104,6 +125,73 @@ function sync_project_tags(PDO $pdo, int $projectId, array $clientIds, array $wo
     $insertWorkTag = $pdo->prepare('INSERT INTO project_work_tags (project_id, work_tag_id) VALUES (:project_id, :work_tag_id)');
     foreach ($workTagIds as $workTagId) { $insertWorkTag->execute([':project_id' => $projectId, ':work_tag_id' => $workTagId]); }
 }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && str_starts_with((string)($_POST['action'] ?? ''), 'deploy_')) {
+    $deployAction = (string)($_POST['action'] ?? '');
+    if ($deployAction === 'deploy_unlock') {
+        if ($deployPassword !== '' && hash_equals($deployPassword, (string)($_POST['password'] ?? ''))) {
+            $_SESSION['deploy_authenticated'] = true;
+            $deployUnlocked = true;
+            $deployMessage = 'Deployment controls unlocked for this session.';
+            $deployMessageType = 'success';
+        } else {
+            $deployMessage = 'Invalid deployment password.';
+            $deployMessageType = 'error';
+        }
+    } elseif ($deployAction === 'deploy_lock') {
+        unset($_SESSION['deploy_authenticated']);
+        $deployUnlocked = false;
+        $deployMessage = 'Deployment controls locked.';
+        $deployMessageType = 'success';
+    } elseif ($deployUnlocked && hash_equals($csrfToken, (string)($_POST['csrf_token'] ?? ''))) {
+        if (!is_dir($deployRepoPath) || !is_dir($deployRepoPath . '/.git')) {
+            $deployMessage = 'Repository path is not a Git checkout. Set DEPLOY_REPO_PATH in /home/aaspaced/cred/.env.';
+            $deployMessageType = 'error';
+        } else {
+            $deployTitle = trim((string)($_POST['commit_title'] ?? ''));
+            $deployBody = trim((string)($_POST['commit_body'] ?? ''));
+            switch ($deployAction) {
+                case 'deploy_status':
+                    $deployTerminalOutput = admin_git($deployRepoPath, ['status', '--short', '--branch']);
+                    break;
+                case 'deploy_pull':
+                    $deployTerminalOutput = admin_git($deployRepoPath, ['fetch', 'origin', $deployBranch]);
+                    $deployTerminalOutput .= admin_git($deployRepoPath, ['checkout', $deployBranch]);
+                    $deployTerminalOutput .= admin_git($deployRepoPath, ['pull', '--ff-only', 'origin', $deployBranch]);
+                    break;
+                case 'deploy_force_pull':
+                    $deployTerminalOutput = admin_git($deployRepoPath, ['fetch', 'origin', $deployBranch]);
+                    $deployTerminalOutput .= admin_git($deployRepoPath, ['checkout', $deployBranch]);
+                    $deployTerminalOutput .= admin_git($deployRepoPath, ['reset', '--hard', 'origin/' . $deployBranch]);
+                    $deployTerminalOutput .= admin_git($deployRepoPath, ['clean', '-fd']);
+                    break;
+                case 'deploy_undo':
+                    $deployTerminalOutput = admin_git($deployRepoPath, ['reset', '--hard', 'HEAD']);
+                    break;
+                case 'deploy_push':
+                    if ($deployTitle === '') {
+                        $deployMessage = 'Commit title is required before pushing.';
+                        $deployMessageType = 'error';
+                    } else {
+                        $deployTerminalOutput = admin_git($deployRepoPath, ['add', '-A']);
+                        $deployTerminalOutput .= admin_git($deployRepoPath, ['commit', '-m', $deployTitle, '-m', $deployBody]);
+                        $deployTerminalOutput .= admin_git($deployRepoPath, ['push', 'origin', $deployBranch]);
+                    }
+                    break;
+                default:
+                    $deployMessage = 'Unknown deployment action.';
+                    $deployMessageType = 'error';
+            }
+            if ($deployTerminalOutput !== '' && $deployMessage === '') {
+                $deployMessage = 'Git command completed. Review Terminal History for the result.';
+                $deployMessageType = 'success';
+            }
+        }
+    } else {
+        $deployMessage = 'Your deployment session has expired. Unlock the controls again.';
+        $deployMessageType = 'error';
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_featured_slots') {
     $rawAssignments = is_array($_POST['featured_project_ids'] ?? null) ? $_POST['featured_project_ids'] : [];
     $assignments = [];
@@ -622,7 +710,7 @@ function whatsapp_url(string $phone, string $name): string {
 @media(max-width:650px){.client-tag-row>.client-picker-field{padding:0}.client-picker-panel{max-height:210px}.client-edit-form{padding:20px}}
 .project-entry-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:24px}.project-entry-heading h2{margin:0;font-size:20px}.project-entry-toggle{padding:9px 14px;border:1px solid #d8cec5;background:#fff;color:#665849;font-weight:700;cursor:pointer}.project-entry-toggle:hover{border-color:#665849;background:#f8f5f0}.project-form.is-collapsed{display:none}.project-status-text{display:inline-flex;align-items:center;min-height:42px;padding:0 4px;color:#665849;font-size:12px}.project-status-text strong{margin-left:5px;color:#3d3a35}.project-form-actions .danger-action{background:#9b2727}.project-form-actions .danger-action:hover,.project-form-actions .danger-action:focus-visible{background:#7d1e1e}
 .featured-slot-manager{margin:18px 0 22px;padding:18px;background:#f8f5f0;border:1px solid #e6dfd3}.featured-slot-manager h3{margin:0 0 6px;font-size:18px}.featured-slot-manager p{margin:0 0 14px;color:#736c63;line-height:1.5;font-size:12px}.featured-slot-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.featured-slot-field{display:grid;gap:7px;color:#665849;font-size:12px;font-weight:700}.featured-slot-field select{width:100%;min-width:0;padding:10px;border:1px solid #e6dfd3;background:#fff;color:#3d3a35;font:inherit}.featured-slot-actions{display:flex;align-items:center;gap:12px;margin-top:14px}.featured-slot-actions button{padding:11px 16px;border:0;background:#3d3a35;color:#fff;font-weight:700;cursor:pointer}.featured-slot-actions button:hover{background:#665849}.featured-slot-manager .success-message,.featured-slot-manager .error{margin:0 0 12px}@media(max-width:900px){.featured-slot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.featured-slot-grid{grid-template-columns:1fr}.featured-slot-actions{align-items:stretch;flex-direction:column}.featured-slot-actions button{width:100%}}
-</style></head><body><main class="wrap"><header class="top"><div><p class="admin-brand">AA Associate</p><h1>AA Dashboard</h1></div><a class="logout" href="?logout=1">Log out</a></header><nav class="dashboard-tabs" aria-label="Dashboard sections"><a class="return-home" href="/">Return to Home</a><a class="<?= $activeTab === 'messages' ? 'active' : '' ?>" href="?tab=messages">User Messages</a><a class="<?= $activeTab === 'projects' ? 'active' : '' ?>" href="?tab=projects">Projects Submit</a><a href="/admin/deploy.php">Deploy</a></nav><?php if ($activeTab === 'projects'): ?>
+.deploy-console{display:grid;gap:18px}.deploy-panel{background:#fff;border:1px solid #e6dfd3;padding:24px;box-shadow:0 10px 28px #3d3a350b}.deploy-panel h2{margin:0 0 8px;font-size:22px}.deploy-muted{color:#736c63;line-height:1.6}.deploy-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.deploy-meta div{padding:12px;background:#f8f5f0;border:1px solid #e6dfd3}.deploy-meta small{display:block;color:#736c63;margin-bottom:5px}.deploy-meta code{word-break:break-all;color:#3d3a35}.deploy-form-field{display:grid;gap:7px;margin:14px 0;color:#665849;font-weight:700;font-size:12px}.deploy-form-field input,.deploy-form-field textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #e6dfd3;background:#fff;font:inherit;color:#3d3a35}.deploy-form-field textarea{min-height:100px;resize:vertical}.deploy-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.deploy-actions button{padding:11px 16px;border:0;background:#3d3a35;color:#fff;font-weight:700;cursor:pointer}.deploy-actions .secondary{background:#665849}.deploy-actions .warning{background:#9b5b1d}.deploy-actions .danger{background:#9b2727}.deploy-notice{padding:12px 14px;margin:0 0 16px;border:1px solid #e6dfd3;background:#f8f5f0}.deploy-notice.success{color:#2f6b45;border-color:#bddac5;background:#eff8f1}.deploy-notice.error{color:#9b2727;border-color:#e8bcbc;background:#fff1f1}.deploy-terminal{min-height:150px;max-height:420px;overflow:auto;padding:16px;background:#20211f;color:#f5f2eb;font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:normal}.deploy-error{color:#ff9b9b;font-weight:700}.deploy-success{color:#8fe0aa;font-weight:700}.deploy-info{color:#9fc9ff;font-weight:700}@media(max-width:650px){.deploy-meta{grid-template-columns:1fr}.deploy-actions{flex-direction:column}.deploy-actions button{width:100%}}</style></head><body><main class="wrap"><header class="top"><div><p class="admin-brand">AA Associate</p><h1>AA Dashboard</h1></div><a class="logout" href="?logout=1">Log out</a></header><nav class="dashboard-tabs" aria-label="Dashboard sections"><a class="return-home" href="/">Return to Home</a><a class="<?= $activeTab === 'messages' ? 'active' : '' ?>" href="?tab=messages">User Messages</a><a class="<?= $activeTab === 'projects' ? 'active' : '' ?>" href="?tab=projects">Projects Submit</a><a class="<?= $activeTab === 'deploy' ? 'active' : '' ?>" href="?tab=deploy">Deploy</a></nav><?php if ($activeTab === 'projects'): ?>
 <?php $isEditingProject = !empty($editingProject); ?>
 <section class="project-manager">
   <section class="featured-slot-manager" aria-labelledby="featured-slot-title">
@@ -819,6 +907,30 @@ function whatsapp_url(string $phone, string $name): string {
       <?php endforeach; ?>
     </div>
   <?php endif; ?>
+</section>
+<?php endif; ?>
+<?php if ($activeTab === 'deploy'): ?>
+<?php
+$deployLastTitle = '';
+$deployLastBody = '';
+if ($deployUnlocked && is_dir($deployRepoPath . '/.git')) {
+    $deployLastCommit = admin_git($deployRepoPath, ['log', '-1', '--pretty=%s%n%n%b']);
+    $deployParts = preg_split("/\R\R/", trim($deployLastCommit), 2);
+    $deployLastTitle = trim((string)($deployParts[0] ?? ''));
+    $deployLastBody = trim((string)($deployParts[1] ?? ''));
+    if ($deployTerminalOutput === '' && $deployLastCommit !== '') {
+        $deployTerminalOutput = "Current branch and last commit:\n" . admin_git($deployRepoPath, ['status', '--short', '--branch']) . "\n" . $deployLastCommit;
+    }
+}
+?>
+<section class="deploy-console">
+<?php if ($deployMessage !== ''): ?><p class="deploy-notice <?= h($deployMessageType) ?>"><?= h($deployMessage) ?></p><?php endif; ?>
+<?php if (!$deployUnlocked): ?>
+<section class="deploy-panel"><h2>Unlock deployment controls</h2><p class="deploy-muted">Your admin login is valid. Enter the separate deployment password from the private environment file.</p><?php if ($deployPassword === ''): ?><p class="deploy-notice error">DEPLOY_PASSWORD is not configured in /home/aaspaced/cred/.env.</p><?php endif; ?><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="action" value="deploy_unlock"><label class="deploy-form-field">Deployment password<input type="password" name="password" autocomplete="current-password" required></label><div class="deploy-actions"><button type="submit">Unlock console</button></div></form></section>
+<?php else: ?>
+<section class="deploy-panel"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap"><div><h2>Git Deployment</h2><p class="deploy-muted">Review Terminal History after each command. Force Pull and Undo Local discard local changes.</p></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="action" value="deploy_lock"><button type="submit" class="secondary">Lock console</button></form></div><div class="deploy-meta"><div><small>Target branch</small><code><?= h($deployBranch) ?></code></div><div><small>Repository path</small><code><?= h($deployRepoPath) ?></code></div><div><small>GitHub repository</small><a href="<?= h($deployGithubUrl) ?>" target="_blank" rel="noopener">Open repository</a></div></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><div class="deploy-actions"><button type="submit" name="action" value="deploy_status" class="secondary">Check Status</button><button type="submit" name="action" value="deploy_pull">Standard Pull</button><button type="submit" name="action" value="deploy_force_pull" class="warning" onclick="return confirm('Force Pull will discard local changes and untracked files. Continue?')">Force Pull</button><button type="submit" name="action" value="deploy_undo" class="danger" onclick="return confirm('Undo Local will reset this checkout to HEAD and discard local changes. Continue?')">Undo Local</button></div><label class="deploy-form-field">Commit title<input name="commit_title" value="<?= h($deployLastTitle) ?>" maxlength="180" required></label><label class="deploy-form-field">Extended description<textarea name="commit_body" maxlength="5000"><?= h($deployLastBody) ?></textarea></label><div class="deploy-actions"><button type="submit" name="action" value="deploy_push" onclick="return confirm('Push all local changes to origin/<?= h($deployBranch) ?>?')">Push to GitHub</button></div></form></section>
+<?php endif; ?>
+<section class="deploy-panel"><h2>Terminal History</h2><p class="deploy-muted">Git output is escaped before display and common keywords are highlighted.</p><div class="deploy-terminal"><?= $deployTerminalOutput !== '' ? admin_terminal_html($deployTerminalOutput) : 'No Git command output yet.' ?></div></section><p class="deploy-muted">Keep DEPLOY_PASSWORD and DEPLOY_REPO_PATH in <code>/home/aaspaced/cred/.env</code>. Never commit the private environment file.</p>
 </section>
 <?php endif; ?>
 <?php if ($activeTab === 'messages'): ?><section class="list">
