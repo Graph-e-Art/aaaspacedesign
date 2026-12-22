@@ -81,7 +81,23 @@ function admin_git(string $repoPath, array $arguments, string $workTree = ''): s
         ? 'git --git-dir=' . escapeshellarg($repoPath) . ' --work-tree=' . escapeshellarg($workTree)
         : 'git -C ' . escapeshellarg($repoPath);
     foreach ($arguments as $argument) { $command .= ' ' . escapeshellarg($argument); }
-    return (string) shell_exec($command . ' 2>&1');
+    if (!function_exists('proc_open')) {
+        return 'Git command runner is unavailable: proc_open is disabled on this server.';
+    }
+    $pipes = [];
+    try {
+        $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        if (!is_resource($process)) {
+            return 'Git command runner could not start the process.';
+        }
+        $output = (string) stream_get_contents($pipes[1]);
+        $output .= (string) stream_get_contents($pipes[2]);
+        foreach ($pipes as $pipe) { fclose($pipe); }
+        proc_close($process);
+        return $output;
+    } catch (Throwable $exception) {
+        return 'Git command runner error: ' . $exception->getMessage();
+    }
 }
 function admin_terminal_html(string $output): string {
     $safe = htmlspecialchars($output, ENT_QUOTES, 'UTF-8');
