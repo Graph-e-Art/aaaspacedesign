@@ -1475,8 +1475,11 @@
 .footer-compact nav button,
 .footer-compact-contact a,
 .footer-compact small {
-  font-size: 13px !important;
-  letter-spacing: .02em;
+	font-size: 13px !important;
+	letter-spacing: .02em;
+}
+.footer-compact small {
+	font-size: 6.5px !important;
 }
 .footer-compact-contact {
   display: flex;
