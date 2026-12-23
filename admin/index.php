@@ -71,6 +71,7 @@ $deployBranch = (string) env_value($env, 'DEPLOY_BRANCH', 'main-g247');
 $deployRepoPath = rtrim((string) env_value($env, 'DEPLOY_REPO_PATH', '/home/aaspaced/domains/aaspacedesign.com/aaaspacedesign.git'), '/');
 $deployWorkTree = rtrim((string) env_value($env, 'DEPLOY_WORK_TREE', '/home/aaspaced/domains/aaspacedesign.com/public_html'), '/');
 $deployGithubUrl = (string) env_value($env, 'DEPLOY_GITHUB_URL', 'https://github.com/Graph-e-Art/aaaspacedesign');
+$deployWebhookUrl = (string) env_value($env, 'DEPLOY_WEBHOOK_URL', 'https://server36.hndservers.net:2083/api/git/user/aaspaced/uuid/477ee9ded92fecb2dd2757f5464949b9/webhook');
 $deployUnlocked = !empty($_SESSION['deploy_authenticated']);
 $deployMessage = '';
 $deployMessageType = 'info';
@@ -98,6 +99,63 @@ function admin_git(string $repoPath, array $arguments, string $workTree = ''): s
     } catch (Throwable $exception) {
         return 'Git command runner error: ' . $exception->getMessage();
     }
+}
+function deploy_http_request(string $url, string $method = 'GET', string $payload = ''): array {
+    $headers = ['Accept: application/json', 'User-Agent: AA-Space-Design-Deploy/1.0'];
+    if ($payload !== '') { $headers[] = 'Content-Type: application/json'; }
+    if (function_exists('curl_init')) {
+        $curl = curl_init($url);
+        curl_setopt_array($curl, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_TIMEOUT => 20,
+            CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_POSTFIELDS => $payload,
+        ]);
+        $body = (string) curl_exec($curl);
+        $error = (string) curl_error($curl);
+        $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        curl_close($curl);
+        return [$status, $error !== '' ? 'HTTP client error: ' . $error : $body];
+    }
+    if (!filter_var((string)ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+        return [0, 'HTTP client is unavailable: enable the PHP cURL extension or allow_url_fopen.'];
+    }
+    $context = stream_context_create(['http' => [
+        'method' => $method,
+        'header' => implode("\r\n", $headers),
+        'content' => $payload,
+        'ignore_errors' => true,
+        'timeout' => 20,
+    ]]);
+    $body = @file_get_contents($url, false, $context);
+    $status = 0;
+    if (!empty($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $match)) {
+        $status = (int)$match[1];
+    }
+    return [$status, $body === false ? 'HTTP request failed.' : (string)$body];
+}
+function deploy_github_status(string $githubUrl, string $branch): string {
+    $path = trim((string)parse_url($githubUrl, PHP_URL_PATH), '/');
+    $path = preg_replace('/\.git$/', '', $path) ?? $path;
+    if ($path === '' || substr_count($path, '/') !== 1) { return 'Invalid GitHub repository URL.'; }
+    [$status, $body] = deploy_http_request('https://api.github.com/repos/' . $path . '/commits/' . rawurlencode($branch));
+    $data = json_decode($body, true);
+    if ($status < 200 || $status >= 300 || !is_array($data) || empty($data['sha'])) {
+        return 'GitHub status request failed (' . $status . '): ' . $body;
+    }
+    $message = trim((string)($data['commit']['message'] ?? ''));
+    $date = (string)($data['commit']['author']['date'] ?? '');
+    return "GitHub branch: {$branch}\nLatest commit: " . substr((string)$data['sha'], 0, 7) . "\nCommit message: {$message}\nCommit date: {$date}\n\nThe server uses DirectAdmin Fetch → Deploy because PHP Git execution is disabled.";
+}
+function deploy_trigger_webhook(string $webhookUrl, string $githubUrl, string $branch): string {
+    $path = trim((string)parse_url($githubUrl, PHP_URL_PATH), '/');
+    $payload = json_encode(['ref' => 'refs/heads/' . $branch, 'after' => 'manual', 'repository' => ['full_name' => $path]], JSON_UNESCAPED_SLASHES);
+    [$status, $body] = deploy_http_request($webhookUrl, 'POST', $payload ?: '{}');
+    if ($status < 200 || $status >= 300) { return 'DirectAdmin deployment webhook failed (' . $status . '): ' . $body; }
+    return "DirectAdmin deployment webhook accepted (HTTP {$status}).\n" . trim($body);
 }
 function admin_terminal_html(string $output): string {
     $safe = htmlspecialchars($output, ENT_QUOTES, 'UTF-8');
@@ -163,49 +221,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && str_starts_with((string)($_POST['ac
         $deployMessage = 'Deployment controls locked.';
         $deployMessageType = 'success';
     } elseif ($deployUnlocked && hash_equals($csrfToken, (string)($_POST['csrf_token'] ?? ''))) {
-        if (!is_dir($deployRepoPath) || (!is_dir($deployRepoPath . '/.git') && !(is_file($deployRepoPath . '/HEAD') && is_dir($deployRepoPath . '/objects')))) {
-            $deployMessage = 'Repository path is not a valid DirectAdmin Git repository. Set DEPLOY_REPO_PATH in /home/aaspaced/cred/.env.';
-            $deployMessageType = 'error';
-        } else {
-            $deployTitle = trim((string)($_POST['commit_title'] ?? ''));
-            $deployBody = trim((string)($_POST['commit_body'] ?? ''));
-            switch ($deployAction) {
-                case 'deploy_status':
-                    $deployTerminalOutput = admin_git($deployRepoPath, ['status', '--short', '--branch'], $deployWorkTree);
-                    break;
-                case 'deploy_pull':
-                    $deployTerminalOutput = admin_git($deployRepoPath, ['fetch', 'origin', $deployBranch], $deployWorkTree);
-                    $deployTerminalOutput .= admin_git($deployRepoPath, ['checkout', $deployBranch], $deployWorkTree);
-                    $deployTerminalOutput .= admin_git($deployRepoPath, ['pull', '--ff-only', 'origin', $deployBranch], $deployWorkTree);
-                    break;
-                case 'deploy_force_pull':
-                    $deployTerminalOutput = admin_git($deployRepoPath, ['fetch', 'origin', $deployBranch], $deployWorkTree);
-                    $deployTerminalOutput .= admin_git($deployRepoPath, ['checkout', $deployBranch], $deployWorkTree);
-                    $deployTerminalOutput .= admin_git($deployRepoPath, ['reset', '--hard', 'origin/' . $deployBranch], $deployWorkTree);
-                    $deployTerminalOutput .= admin_git($deployRepoPath, ['clean', '-fd'], $deployWorkTree);
-                    break;
-                case 'deploy_undo':
-                    $deployTerminalOutput = admin_git($deployRepoPath, ['reset', '--hard', 'HEAD'], $deployWorkTree);
-                    break;
-                case 'deploy_push':
-                    if ($deployTitle === '') {
-                        $deployMessage = 'Commit title is required before pushing.';
-                        $deployMessageType = 'error';
-                    } else {
-                        $deployTerminalOutput = admin_git($deployRepoPath, ['add', '-A'], $deployWorkTree);
-                        $deployTerminalOutput .= admin_git($deployRepoPath, ['commit', '-m', $deployTitle, '-m', $deployBody], $deployWorkTree);
-                        $deployTerminalOutput .= admin_git($deployRepoPath, ['push', 'origin', $deployBranch], $deployWorkTree);
-                    }
-                    break;
-                default:
-                    $deployMessage = 'Unknown deployment action.';
-                    $deployMessageType = 'error';
-            }
-            if ($deployTerminalOutput !== '' && $deployMessage === '') {
-                $deployMessage = 'Git command completed. Review Terminal History for the result.';
-                $deployMessageType = 'success';
-            }
+        $deployTitle = trim((string)($_POST['commit_title'] ?? ''));
+        $deployBody = trim((string)($_POST['commit_body'] ?? ''));
+        switch ($deployAction) {
+            case 'deploy_status':
+                $deployTerminalOutput = deploy_github_status($deployGithubUrl, $deployBranch);
+                break;
+            case 'deploy_pull':
+            case 'deploy_force_pull':
+                $deployTerminalOutput = deploy_trigger_webhook($deployWebhookUrl, $deployGithubUrl, $deployBranch);
+                break;
+            case 'deploy_undo':
+                $deployTerminalOutput = 'Undo Local is unavailable in shell-free mode. Use DirectAdmin Deploy to restore the selected branch.';
+                break;
+            case 'deploy_push':
+                $deployTerminalOutput = 'Push to GitHub is unavailable from this server because PHP Git execution is disabled. Push from the approved development repository, then use Deploy.';
+                break;
+            default:
+                $deployMessage = 'Unknown deployment action.';
+                $deployMessageType = 'error';
         }
+        if ($deployTerminalOutput !== '' && $deployMessage === '') {
+            $deployMessage = 'Deployment request completed. Review Terminal History for the result.';
+            $deployMessageType = 'success';
+        }
+    }
     } else {
         $deployMessage = 'Your deployment session has expired. Unlock the controls again.';
         $deployMessageType = 'error';
@@ -933,14 +973,8 @@ function whatsapp_url(string $phone, string $name): string {
 <?php
 $deployLastTitle = '';
 $deployLastBody = '';
-if ($deployUnlocked && is_dir($deployRepoPath . '/.git')) {
-    $deployLastCommit = admin_git($deployRepoPath, ['log', '-1', '--pretty=%s%n%n%b'], $deployWorkTree);
-    $deployParts = preg_split("/\R\R/", trim($deployLastCommit), 2);
-    $deployLastTitle = trim((string)($deployParts[0] ?? ''));
-    $deployLastBody = trim((string)($deployParts[1] ?? ''));
-    if ($deployTerminalOutput === '' && $deployLastCommit !== '') {
-        $deployTerminalOutput = "Current branch and last commit:\n" . admin_git($deployRepoPath, ['status', '--short', '--branch'], $deployWorkTree) . "\n" . $deployLastCommit;
-    }
+if ($deployUnlocked && $deployTerminalOutput === '') {
+    $deployTerminalOutput = "Shell-free deployment mode is active. Use Check Status for GitHub state or Deploy to request DirectAdmin deployment.";
 }
 ?>
 <section class="deploy-console">
@@ -948,9 +982,9 @@ if ($deployUnlocked && is_dir($deployRepoPath . '/.git')) {
 <?php if (!$deployUnlocked): ?>
 <section class="deploy-panel"><h2>Unlock deployment controls</h2><p class="deploy-muted">Your admin login is valid. Enter the separate deployment password from the private environment file.</p><?php if ($deployPassword === ''): ?><p class="deploy-notice error">DEPLOY_PASSWORD is not configured in /home/aaspaced/cred/.env.</p><?php endif; ?><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="action" value="deploy_unlock"><label class="deploy-form-field">Deployment password<input type="password" name="password" autocomplete="current-password" required></label><div class="deploy-actions"><button type="submit">Unlock console</button></div></form></section>
 <?php else: ?>
-<section class="deploy-panel"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap"><div><h2>Git Deployment</h2><p class="deploy-muted">Review Terminal History after each command. Force Pull and Undo Local discard local changes.</p></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="action" value="deploy_lock"><button type="submit" class="secondary">Lock console</button></form></div><div class="deploy-meta"><div><small>Target branch</small><code><?= h($deployBranch) ?></code></div><div><small>Repository path</small><code><?= h($deployRepoPath) ?></code><small>Working tree</small><code><?= h($deployWorkTree) ?></code></div><div><small>GitHub repository</small><a href="<?= h($deployGithubUrl) ?>" target="_blank" rel="noopener">Open repository</a></div></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><div class="deploy-actions"><button type="submit" name="action" value="deploy_status" class="secondary">Check Status</button><button type="submit" name="action" value="deploy_pull">Standard Pull</button><button type="submit" name="action" value="deploy_force_pull" class="warning" onclick="return confirm('Force Pull will discard local changes and untracked files. Continue?')">Force Pull</button><button type="submit" name="action" value="deploy_undo" class="danger" onclick="return confirm('Undo Local will reset this checkout to HEAD and discard local changes. Continue?')">Undo Local</button></div><label class="deploy-form-field">Commit title<input name="commit_title" value="<?= h($deployLastTitle) ?>" maxlength="180"></label><label class="deploy-form-field">Extended description<textarea name="commit_body" maxlength="5000"><?= h($deployLastBody) ?></textarea></label><div class="deploy-actions"><button type="submit" name="action" value="deploy_push" onclick="return confirm('Push all local changes to origin/<?= h($deployBranch) ?>?')">Push to GitHub</button></div></form></section>
+<section class="deploy-panel"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap"><div><h2>Git Deployment</h2><p class="deploy-muted">Check Status reads GitHub. Pull actions request DirectAdmin deployment; server-side Git commands are disabled by the hosting provider.</p></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="action" value="deploy_lock"><button type="submit" class="secondary">Lock console</button></form></div><div class="deploy-meta"><div><small>Target branch</small><code><?= h($deployBranch) ?></code></div><div><small>Repository path</small><code><?= h($deployRepoPath) ?></code><small>Working tree</small><code><?= h($deployWorkTree) ?></code></div><div><small>GitHub repository</small><a href="<?= h($deployGithubUrl) ?>" target="_blank" rel="noopener">Open repository</a><small>Deploy webhook</small><code>DirectAdmin</code></div></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><div class="deploy-actions"><button type="submit" name="action" value="deploy_status" class="secondary">Check Status</button><button type="submit" name="action" value="deploy_pull">Deploy from GitHub</button><button type="submit" name="action" value="deploy_force_pull" class="warning" onclick="return confirm('Request a DirectAdmin deployment of the current branch? Continue?')">Force Deploy</button><button type="submit" name="action" value="deploy_undo" class="danger" onclick="return confirm('Undo Local is not available in shell-free mode. Continue?')">Undo Local</button></div><label class="deploy-form-field">Commit title<input name="commit_title" value="<?= h($deployLastTitle) ?>" maxlength="180"></label><label class="deploy-form-field">Extended description<textarea name="commit_body" maxlength="5000"><?= h($deployLastBody) ?></textarea></label><div class="deploy-actions"><button type="submit" name="action" value="deploy_push" onclick="return confirm('Push all local changes to origin/<?= h($deployBranch) ?>?')">Push to GitHub (server disabled)</button></div></form></section>
 <?php endif; ?>
-<section class="deploy-panel"><h2>Terminal History</h2><p class="deploy-muted">Git output is escaped before display and common keywords are highlighted.</p><div class="deploy-terminal"><?= $deployTerminalOutput !== '' ? admin_terminal_html($deployTerminalOutput) : 'No Git command output yet.' ?></div></section><p class="deploy-muted">Keep DEPLOY_PASSWORD, DEPLOY_REPO_PATH, and DEPLOY_WORK_TREE in <code>/home/aaspaced/cred/.env</code>. Never commit the private environment file.</p>
+<section class="deploy-panel"><h2>Terminal History</h2><p class="deploy-muted">Git output is escaped before display and common keywords are highlighted.</p><div class="deploy-terminal"><?= $deployTerminalOutput !== '' ? admin_terminal_html($deployTerminalOutput) : 'No Git command output yet.' ?></div></section><p class="deploy-muted">Keep DEPLOY_PASSWORD, DEPLOY_REPO_PATH, DEPLOY_WORK_TREE, and DEPLOY_WEBHOOK_URL in <code>/home/aaspaced/cred/.env</code>. Never commit the private environment file.</p>
 </section>
 <?php endif; ?>
 <?php if ($activeTab === 'messages'): ?><section class="list">
