@@ -638,6 +638,10 @@
 
 /* Short, furniture-first introduction directly below the hero. */
 .who-we-are.section-pad {
+  /* Full-bleed: the (100vw - 1224px) padding below already centers content.
+     Without max-width:none, .section-pad's max-width:1280px shrinks the
+     section on wide screens and the centering padding eats the content box. */
+  max-width: none;
   display: grid;
   grid-template-columns: minmax(0, .55fr) minmax(0, 1.45fr);
   gap: clamp(30px, 7vw, 110px);
@@ -653,6 +657,12 @@
 .who-we-are-content h2 { margin: 0 0 14px; color: #242321; font-size: clamp(34px, 4.2vw, 54px); font-weight: 500; line-height: 1.04; letter-spacing: -.055em; }
 .who-we-are-content p { max-width: 680px; margin: 0 0 18px; color: #68645e; font-size: 15px; line-height: 1.7; }
 .who-we-are-content .text-link { display: inline-flex; align-items: center; gap: 8px; }
+/* Keep the content column fluid on wide screens instead of a narrow
+   left column; it can now use the full 1.45fr track (capped at 760px). */
+@media (min-width: 901px) {
+  .who-we-are-content { max-width: none; }
+  .who-we-are-content p { max-width: 760px; }
+}
 
 /* Put project detail above the fixed nav, with its close control below it. */
 .project-lightbox { z-index: 1300; padding: 148px 22px 22px; place-items: start center; }
