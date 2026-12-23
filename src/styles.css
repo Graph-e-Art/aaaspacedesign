@@ -732,7 +732,10 @@
 
 
 /* Keep the original proof points as a compact companion to the About copy. */
-.compact-trust-strip { display: flex; min-height: 62px; align-items: center; justify-content: space-between; gap: 18px; padding: 14px max(22px, calc((100vw - 1224px) / 2)); background: #f2efe9; }
+/* max-width:none: same fix as .who-we-are — .section-pad caps at 1280px,
+   so the (100vw - 1224px)/2 padding below collapsed this strip into a
+   narrow column on wide screens. Padding alone now centers content. */
+.compact-trust-strip { max-width: none; display: flex; min-height: 62px; align-items: center; justify-content: space-between; gap: 18px; padding: 14px max(22px, calc((100vw - 1224px) / 2)); background: #f2efe9; }
 .compact-trust-strip > p { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
 .compact-trust-strip > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px clamp(14px, 2vw, 26px); }
 .compact-trust-strip > div > span { display: inline-flex; align-items: center; gap: 8px; color: #5e5a55; font-size: 12px; white-space: nowrap; }
