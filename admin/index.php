@@ -246,7 +246,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && str_starts_with((string)($_POST['ac
             $deployMessageType = 'success';
         }
     }
-    } else {
+    else {
         $deployMessage = 'Your deployment session has expired. Unlock the controls again.';
         $deployMessageType = 'error';
     }
