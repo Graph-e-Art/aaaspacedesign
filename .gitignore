@@ -38,3 +38,6 @@ vite.config.js.timestamp-*
 # Local hero-video source material and previews
 .hero-source/
 .hero-preview/
+
+# Server deploy record (written by admin Deploy tab, never commit)
+.deploy-last.json

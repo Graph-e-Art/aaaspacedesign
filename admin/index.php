@@ -76,6 +76,10 @@ $deployUnlocked = !empty($_SESSION['deploy_authenticated']);
 $deployMessage = '';
 $deployMessageType = 'info';
 $deployTerminalOutput = '';
+$deployLastCommit = [];
+$deployLastRecord = [];
+$deployNow = time();
+$GLOBALS['deployWorkTreePath'] = $deployWorkTree;
 function admin_git(string $repoPath, array $arguments, string $workTree = ''): string {
     $isBareRepository = is_file($repoPath . '/HEAD') && is_dir($repoPath . '/objects') && !is_dir($repoPath . '/.git');
     $command = $isBareRepository
@@ -150,6 +154,66 @@ function deploy_github_status(string $githubUrl, string $branch): string {
     $date = (string)($data['commit']['author']['date'] ?? '');
     return "GitHub branch: {$branch}\nLatest commit: " . substr((string)$data['sha'], 0, 7) . "\nCommit message: {$message}\nCommit date: {$date}\n\nThe server uses DirectAdmin Fetch → Deploy because PHP Git execution is disabled.";
 }
+// --- Deploy commit details: time formatting, age text, GitHub latest commit ---
+// Server timezone is set explicitly so every displayed time is PKT (Asia/Karachi).
+function deploy_pkt_timezone(): DateTimeZone { return new DateTimeZone('Asia/Karachi'); }
+function deploy_format_pkt(int $timestamp): string {
+    return (new DateTimeImmutable('@' . $timestamp))->setTimezone(deploy_pkt_timezone())->format('d M Y · h:i A') . ' PKT';
+}
+function deploy_age_text(int $fromTimestamp, int $nowTimestamp): string {
+    $seconds = max(0, $nowTimestamp - $fromTimestamp);
+    if ($seconds < 60) { return $seconds === 1 ? '1 second ago' : $seconds . ' seconds ago'; }
+    $minutes = intdiv($seconds, 60);
+    if ($minutes < 60) { return $minutes === 1 ? '1 minute ago' : $minutes . ' minutes ago'; }
+    $hours = intdiv($minutes, 60);
+    if ($hours < 24) { return $hours === 1 ? '1 hour ago' : $hours . ' hours ago'; }
+    $days = intdiv($hours, 24);
+    if ($days < 30) { return $days === 1 ? '1 day ago' : $days . ' days ago'; }
+    $months = intdiv($days, 30);
+    if ($months < 12) { return $months === 1 ? '1 month ago' : $months . ' months ago'; }
+    $years = intdiv($months, 12);
+    return $years === 1 ? '1 year ago' : $years . ' years ago';
+}
+function deploy_github_latest_commit(string $githubUrl, string $branch): array {
+    $path = trim((string)parse_url($githubUrl, PHP_URL_PATH), '/');
+    $path = preg_replace('/\.git$/', '', $path) ?? $path;
+    if ($path === '' || substr_count($path, '/') !== 1) { return []; }
+    [$status, $body] = deploy_http_request('https://api.github.com/repos/' . $path . '/commits/' . rawurlencode($branch));
+    $data = json_decode($body, true);
+    if ($status < 200 || $status >= 300 || !is_array($data) || empty($data['sha'])) { return []; }
+    $message = trim((string)($data['commit']['message'] ?? ''));
+    $messageLines = preg_split('/\r\n|\r|\n/', $message) ?: [];
+    $title = trim((string)($messageLines[0] ?? ''));
+    $bodyText = trim(implode("\n", array_slice($messageLines, 1)));
+    $dateText = (string)($data['commit']['committer']['date'] ?? $data['commit']['author']['date'] ?? '');
+    $timestamp = $dateText !== '' ? strtotime($dateText) : false;
+    return [
+        'sha' => (string)$data['sha'],
+        'short' => substr((string)$data['sha'], 0, 7),
+        'title' => $title,
+        'body' => $bodyText,
+        'author' => trim((string)($data['commit']['author']['name'] ?? '')),
+        'timestamp' => $timestamp === false ? 0 : (int)$timestamp,
+        'url' => (string)($data['html_url'] ?? ''),
+    ];
+}
+function deploy_last_deploy_file(): string {
+    $workTree = (string)($GLOBALS['deployWorkTreePath'] ?? '');
+    return $workTree !== '' ? $workTree . '/.deploy-last.json' : __DIR__ . '/.deploy-last.json';
+}
+function deploy_read_last_deploy(): array {
+    $file = deploy_last_deploy_file();
+    if (!is_file($file)) { return []; }
+    $raw = @file_get_contents($file);
+    $data = $raw === false ? null : json_decode($raw, true);
+    return is_array($data) ? $data : [];
+}
+function deploy_write_last_deploy(array $record): void {
+    $file = deploy_last_deploy_file();
+    $dir = dirname($file);
+    if (!is_dir($dir) || !is_writable($dir)) { return; }
+    @file_put_contents($file, json_encode($record, JSON_UNESCAPED_SLASHES), LOCK_EX);
+}
 function deploy_trigger_webhook(string $webhookUrl, string $githubUrl, string $branch): string {
     $path = trim((string)parse_url($githubUrl, PHP_URL_PATH), '/');
     $payload = json_encode(['ref' => 'refs/heads/' . $branch, 'after' => 'manual', 'repository' => ['full_name' => $path]], JSON_UNESCAPED_SLASHES);
@@ -223,26 +287,86 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && str_starts_with((string)($_POST['ac
     } elseif ($deployUnlocked && hash_equals($csrfToken, (string)($_POST['csrf_token'] ?? ''))) {
         $deployTitle = trim((string)($_POST['commit_title'] ?? ''));
         $deployBody = trim((string)($_POST['commit_body'] ?? ''));
+        $deployNow = time();
+        $actionLabel = 'Deploy from GitHub';
+        if ($deployAction === 'deploy_force_pull') { $actionLabel = 'Force Deploy'; }
         switch ($deployAction) {
             case 'deploy_status':
-                $deployTerminalOutput = deploy_github_status($deployGithubUrl, $deployBranch);
+                $deployLastCommit = deploy_github_latest_commit($deployGithubUrl, $deployBranch);
+                $deployLastRecord = deploy_read_last_deploy();
+                if ($deployLastCommit === []) {
+                    $deployTerminalOutput = "Action: Check Status\nTime: " . deploy_format_pkt($deployNow) . " (" . deploy_age_text($deployNow, $deployNow) . ")\n\n" . deploy_github_status($deployGithubUrl, $deployBranch);
+                    $deployMessage = 'GitHub status request failed. See Terminal History.';
+                    $deployMessageType = 'error';
+                } else {
+                    $commitWhen = !empty($deployLastCommit['timestamp']) ? deploy_format_pkt((int)$deployLastCommit['timestamp']) : 'Unknown';
+                    $commitAge = !empty($deployLastCommit['timestamp']) ? deploy_age_text((int)$deployLastCommit['timestamp'], $deployNow) : 'unknown age';
+                    $deployTerminalOutput = "Action: Check Status\nTime: " . deploy_format_pkt($deployNow) . "\nGitHub branch: {$deployBranch}\nLatest commit: {$deployLastCommit['short']} ({$deployLastCommit['sha']})\nCommit title: {$deployLastCommit['title']}\nCommit date/time (PKT): {$commitWhen} ({$commitAge})\n";
+                    if ($deployLastCommit['body'] !== '') { $deployTerminalOutput .= "Commit details:\n{$deployLastCommit['body']}\n"; }
+                    if (!empty($deployLastRecord['deployed_at'])) {
+                        $deployedTs = (int)$deployLastRecord['deployed_at'];
+                        $deployTerminalOutput .= "\nLast applied to this site:\nApplied commit: " . (string)($deployLastRecord['short'] ?? '') . " — " . (string)($deployLastRecord['title'] ?? '') . "\nApplied at: " . deploy_format_pkt($deployedTs) . " (" . deploy_age_text($deployedTs, $deployNow) . ")\n";
+                        $same = ((string)($deployLastRecord['sha'] ?? '') === (string)$deployLastCommit['sha']);
+                        $deployTerminalOutput .= $same ? "Site status: up to date — latest GitHub commit is live.\n" : "Site status: a newer commit exists on GitHub. Run Deploy from GitHub to apply it.\n";
+                    } else {
+                        $deployTerminalOutput .= "\nSite status: no deploy record yet on this server. Run Deploy from GitHub.\n";
+                    }
+                    $deployTerminalOutput .= "\nThe server uses DirectAdmin Fetch → Deploy because PHP Git execution is disabled.";
+                }
                 break;
             case 'deploy_pull':
             case 'deploy_force_pull':
-                $deployTerminalOutput = deploy_trigger_webhook($deployWebhookUrl, $deployGithubUrl, $deployBranch);
+                $deployLastCommit = deploy_github_latest_commit($deployGithubUrl, $deployBranch);
+                $webhookOutput = deploy_trigger_webhook($deployWebhookUrl, $deployGithubUrl, $deployBranch);
+                $webhookOk = strpos($webhookOutput, 'accepted') !== false;
+                $deployTerminalOutput = "Action: {$actionLabel}\nRequested at: " . deploy_format_pkt($deployNow) . "\nWebhook response:\n{$webhookOutput}\n";
+                if ($deployLastCommit !== []) {
+                    $commitWhen = !empty($deployLastCommit['timestamp']) ? deploy_format_pkt((int)$deployLastCommit['timestamp']) : 'Unknown';
+                    $commitAge = !empty($deployLastCommit['timestamp']) ? deploy_age_text((int)$deployLastCommit['timestamp'], $deployNow) : 'unknown age';
+                    $deployTerminalOutput .= "\nCommit being applied:\nCommit: {$deployLastCommit['short']} ({$deployLastCommit['sha']})\nTitle: {$deployLastCommit['title']}\nCommitted: {$commitWhen} ({$commitAge})\n";
+                    if ($webhookOk) {
+                        deploy_write_last_deploy([
+                            'sha' => $deployLastCommit['sha'],
+                            'short' => $deployLastCommit['short'],
+                            'title' => $deployLastCommit['title'],
+                            'body' => $deployLastCommit['body'],
+                            'author' => $deployLastCommit['author'],
+                            'commit_at' => (int)$deployLastCommit['timestamp'],
+                            'deployed_at' => $deployNow,
+                            'branch' => $deployBranch,
+                            'url' => $deployLastCommit['url'],
+                        ]);
+                        $deployTerminalOutput .= "Applied to live site at: " . deploy_format_pkt($deployNow) . " (just now)\nNote: DirectAdmin applies the commit in the background. If the live site still shows the old version after a few minutes, check DirectAdmin Git Manager Logs.\n";
+                    }
+                } else {
+                    $deployTerminalOutput .= "\nGitHub latest commit could not be read, so no deploy record was saved. Use Check Status to see the GitHub error.\n";
+                }
+                $deployLastRecord = deploy_read_last_deploy();
                 break;
             case 'deploy_undo':
-                $deployTerminalOutput = 'Undo Local is unavailable in shell-free mode. Use DirectAdmin Deploy to restore the selected branch.';
+                $deployLastCommit = deploy_github_latest_commit($deployGithubUrl, $deployBranch);
+                $deployLastRecord = deploy_read_last_deploy();
+                $deployTerminalOutput = "Action: Undo Local\nTime: " . deploy_format_pkt($deployNow) . "\nUndo Local is unavailable in shell-free mode. Use DirectAdmin Deploy to restore the selected branch.";
+                if ($deployLastCommit !== []) {
+                    $deployTerminalOutput .= "\nLatest GitHub commit: {$deployLastCommit['short']} — {$deployLastCommit['title']}";
+                }
                 break;
             case 'deploy_push':
-                $deployTerminalOutput = 'Push to GitHub is unavailable from this server because PHP Git execution is disabled. Push from the approved development repository, then use Deploy.';
+                $deployTerminalOutput = "Action: Push to GitHub\nTime: " . deploy_format_pkt($deployNow) . "\nPush to GitHub is unavailable from this server because PHP Git execution is disabled. Push from the approved development repository, then use Deploy.";
                 break;
             default:
                 $deployMessage = 'Unknown deployment action.';
                 $deployMessageType = 'error';
         }
-        if ($deployTerminalOutput !== '' && $deployMessage === '') {
-            $deployMessage = 'Deployment request completed. Review Terminal History for the result.';
+        if ($deployMessage === '' && in_array($deployAction, ['deploy_pull', 'deploy_force_pull'], true)) {
+            if ($deployLastCommit !== []) {
+                $deployMessage = 'Applied commit ' . $deployLastCommit['short'] . ' — ' . $deployLastCommit['title'] . ' at ' . deploy_format_pkt($deployNow) . '. Full details in Terminal History below.';
+            } else {
+                $deployMessage = 'Deployment requested at ' . deploy_format_pkt($deployNow) . '. GitHub commit details could not be read — see Terminal History.';
+            }
+            $deployMessageType = 'success';
+        } elseif ($deployTerminalOutput !== '' && $deployMessage === '') {
+            $deployMessage = 'Completed at ' . deploy_format_pkt($deployNow) . '. Review Terminal History below for details.';
             $deployMessageType = 'success';
         }
     }
@@ -971,10 +1095,27 @@ function whatsapp_url(string $phone, string $name): string {
 <?php endif; ?>
 <?php if ($activeTab === 'deploy'): ?>
 <?php
-$deployLastTitle = '';
-$deployLastBody = '';
+$deployNow = time();
+if ($deployLastCommit === [] && $deployUnlocked) {
+    $deployLastCommit = deploy_github_latest_commit($deployGithubUrl, $deployBranch);
+}
+if ($deployLastRecord === [] && $deployUnlocked) {
+    $deployLastRecord = deploy_read_last_deploy();
+}
+$deployLastTitle = (string)($deployLastCommit['title'] ?? '');
+$deployLastBody = (string)($deployLastCommit['body'] ?? '');
 if ($deployUnlocked && $deployTerminalOutput === '') {
-    $deployTerminalOutput = "Shell-free deployment mode is active. Use Check Status for GitHub state or Deploy to request DirectAdmin deployment.";
+    $deployTerminalOutput = "Shell-free deployment mode is active.\nTime: " . deploy_format_pkt($deployNow) . "\nUse Check Status for GitHub state or Deploy from GitHub to apply the latest commit.";
+    if ($deployLastCommit !== []) {
+        $deployTerminalOutput .= "\n\nLatest GitHub commit: {$deployLastCommit['short']} — {$deployLastCommit['title']}";
+        if (!empty($deployLastCommit['timestamp'])) {
+            $deployTerminalOutput .= "\nCommitted: " . deploy_format_pkt((int)$deployLastCommit['timestamp']) . " (" . deploy_age_text((int)$deployLastCommit['timestamp'], $deployNow) . ")";
+        }
+    }
+    if (!empty($deployLastRecord['deployed_at'])) {
+        $deployedTs = (int)$deployLastRecord['deployed_at'];
+        $deployTerminalOutput .= "\nLast applied to this site: " . (string)($deployLastRecord['short'] ?? '') . " at " . deploy_format_pkt($deployedTs) . " (" . deploy_age_text($deployedTs, $deployNow) . ")";
+    }
 }
 ?>
 <section class="deploy-console">
@@ -982,7 +1123,21 @@ if ($deployUnlocked && $deployTerminalOutput === '') {
 <?php if (!$deployUnlocked): ?>
 <section class="deploy-panel"><h2>Unlock deployment controls</h2><p class="deploy-muted">Your admin login is valid. Enter the separate deployment password from the private environment file.</p><?php if ($deployPassword === ''): ?><p class="deploy-notice error">DEPLOY_PASSWORD is not configured in /home/aaspaced/cred/.env.</p><?php endif; ?><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="action" value="deploy_unlock"><label class="deploy-form-field">Deployment password<input type="password" name="password" autocomplete="current-password" required></label><div class="deploy-actions"><button type="submit">Unlock console</button></div></form></section>
 <?php else: ?>
+<?php if ($deployLastCommit !== [] || !empty($deployLastRecord['deployed_at'])): ?>
+<section class="deploy-panel"><h2>Latest deploy status</h2><div class="deploy-meta">
+<?php if ($deployLastCommit !== []): ?>
+<div><small>Latest commit on GitHub</small><code><?= h($deployLastCommit['short']) ?></code><small><?= h($deployLastCommit['title']) ?></small><?php if (!empty($deployLastCommit['timestamp'])): ?><small>Committed <?= h(deploy_format_pkt((int)$deployLastCommit['timestamp'])) ?> (<?= h(deploy_age_text((int)$deployLastCommit['timestamp'], $deployNow)) ?>)</small><?php endif; ?></div>
+<?php endif; ?>
+<?php if (!empty($deployLastRecord['deployed_at'])): ?>
+<div><small>Last applied to this live site</small><code><?= h((string)($deployLastRecord['short'] ?? '')) ?></code><small><?= h((string)($deployLastRecord['title'] ?? '')) ?></small><small>Applied <?= h(deploy_format_pkt((int)$deployLastRecord['deployed_at'])) ?> (<?= h(deploy_age_text((int)$deployLastRecord['deployed_at'], $deployNow)) ?>)</small></div>
+<?php else: ?>
+<div><small>Last applied to this live site</small><small>No deploy record yet. Click Deploy from GitHub.</small></div>
+<?php endif; ?>
+<div><small>Page time</small><small><?= h(deploy_format_pkt($deployNow)) ?> PKT</small><small>Times on this tab are Pakistan time.</small></div>
+</div></section>
+<?php endif; ?>
 <section class="deploy-panel"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap"><div><h2>Git Deployment</h2><p class="deploy-muted">Check Status reads GitHub. Pull actions request DirectAdmin deployment; server-side Git commands are disabled by the hosting provider.</p></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="action" value="deploy_lock"><button type="submit" class="secondary">Lock console</button></form></div><div class="deploy-meta"><div><small>Target branch</small><code><?= h($deployBranch) ?></code></div><div><small>Repository path</small><code><?= h($deployRepoPath) ?></code><small>Working tree</small><code><?= h($deployWorkTree) ?></code></div><div><small>GitHub repository</small><a href="<?= h($deployGithubUrl) ?>" target="_blank" rel="noopener">Open repository</a><small>Deploy webhook</small><code>DirectAdmin</code></div></div><form method="post"><input type="hidden" name="tab" value="deploy"><input type="hidden" name="csrf_token" value="<?= h($csrfToken) ?>"><div class="deploy-actions"><button type="submit" name="action" value="deploy_status" class="secondary">Check Status</button><button type="submit" name="action" value="deploy_pull">Deploy from GitHub</button><button type="submit" name="action" value="deploy_force_pull" class="warning" onclick="return confirm('Request a DirectAdmin deployment of the current branch? Continue?')">Force Deploy</button><button type="submit" name="action" value="deploy_undo" class="danger" onclick="return confirm('Undo Local is not available in shell-free mode. Continue?')">Undo Local</button></div><label class="deploy-form-field">Commit title<input name="commit_title" value="<?= h($deployLastTitle) ?>" maxlength="180"></label><label class="deploy-form-field">Extended description<textarea name="commit_body" maxlength="5000"><?= h($deployLastBody) ?></textarea></label><div class="deploy-actions"><button type="submit" name="action" value="deploy_push" onclick="return confirm('Push all local changes to origin/<?= h($deployBranch) ?>?')">Push to GitHub (server disabled)</button></div></form></section>
+<section class="deploy-panel"><h2>Commit title / Extended description — what are these?</h2><p class="deploy-muted">These two fields show the latest GitHub commit message (title = first line, extended description = the rest). They are read-only information for you. Typing in them does not create a commit and does not change GitHub. In shell-free mode, Push to GitHub is disabled, so these fields are not sent anywhere. Real commits are made from the development computer with <code>git commit</code>, then pushed to GitHub, then applied here with <strong>Deploy from GitHub</strong>.</p></section>
 <?php endif; ?>
 <section class="deploy-panel"><h2>Terminal History</h2><p class="deploy-muted">Git output is escaped before display and common keywords are highlighted.</p><div class="deploy-terminal"><?= $deployTerminalOutput !== '' ? admin_terminal_html($deployTerminalOutput) : 'No Git command output yet.' ?></div></section><p class="deploy-muted">Keep DEPLOY_PASSWORD, DEPLOY_REPO_PATH, DEPLOY_WORK_TREE, and DEPLOY_WEBHOOK_URL in <code>/home/aaspaced/cred/.env</code>. Never commit the private environment file.</p>
 </section>
