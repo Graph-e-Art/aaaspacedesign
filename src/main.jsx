@@ -12,7 +12,9 @@ const A='/assets/'
 const FacebookIcon=({size=16})=><svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M14 8h3V4h-3c-2.8 0-5 2.2-5 5v3H6v4h3v6h4v-6h3l1-4h-4V9c0-.6.4-1 1-1Z"/></svg>
 const InstagramIcon=({size=16})=><svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
 const TikTokIcon=({size=16})=><svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4v10.5a3.5 3.5 0 1 1-2-3.16V7.4l8-1.8v8.9a3.5 3.5 0 1 1-2-3.16V4.8L14 5.7"/></svg>
-const HERO_VIDEO_ENABLED=!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData
+// Hero video must play in every browser: do not gate on prefers-reduced-motion or saveData.
+// Those OS/browser settings were silently disabling the video (and client animation) for some users.
+const HERO_VIDEO_ENABLED=true
 const HERO_VIDEO_POSTER=A+'media/aa-associate-hero-poster.jpg'
 const HERO_VIDEO_MEDIA='/media/'
 const WEEKDAY_HERO_VIDEOS=[
@@ -134,7 +136,9 @@ function App(){
     if(!HERO_VIDEO_ENABLED)return
     const currentVideo=heroVideoRefs.current[heroVideoIndex]
     if(!currentVideo)return
-    currentVideo.play().catch(()=>{})
+    currentVideo.muted=true
+    const attempt=currentVideo.play()
+    if(attempt&&attempt.catch)attempt.catch(()=>{currentVideo.load();currentVideo.play().catch(()=>{})})
     return()=>currentVideo.pause()
   },[heroVideoIndex])
   useEffect(()=>{
@@ -148,7 +152,7 @@ function App(){
   const heroSlides=[{number:'01',title:'Custom sofas, made for your space.',description:'From first sketch to final stitch, we make sofas and furniture that belong in the room.',image:'drive-gallery/selected/carpentry-detail.jpg',alt:'Crafted seating and joinery detail'},{number:'02',title:'Furniture that completes the interior.',description:'A coordinated approach to sofas, woodwork, partitions and the details around them.',image:'drive-gallery/selected/commercial-interior.jpg',alt:'Commercial interior with furniture work'},{number:'03',title:'Interior work with a furniture-first eye.',description:'Thoughtful planning, reliable execution and custom pieces for homes, offices and commercial spaces.',image:'drive-gallery/selected/turnkey-01.jpg',alt:'Turnkey interior project'}]
   useEffect(() => {
     const section = document.querySelector('.client-marquee-section');
-    if (!section || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!section) return;
 
     let timer;
     let activeNode = null;
@@ -231,7 +235,7 @@ function App(){
           <div className="hero-actions"><button className="button dark" onClick={()=>scrollTo('projects')}>See more works <ArrowUpRight size={18}/></button><button className="text-link highlight-link" onClick={()=>openContact()}>Start a project <ArrowUpRight size={18}/></button></div>
         </div>
         <div className="hero-background-media" aria-hidden="true">
-          {WEEKDAY_HERO_VIDEOS.map((video,index)=><video key={video.key} ref={element=>{heroVideoRefs.current[index]=element}} className={`hero-weekday-video${index===heroVideoIndex?' is-active':''}`} muted playsInline loop preload={index===heroVideoIndex&&HERO_VIDEO_ENABLED?'auto':'metadata'} poster={HERO_VIDEO_POSTER} onCanPlay={event=>{if(index===heroVideoIndex&&HERO_VIDEO_ENABLED)event.currentTarget.play().catch(()=>{})}}><source src={HERO_VIDEO_MEDIA+video.webm} type="video/webm"/><source src={HERO_VIDEO_MEDIA+video.mp4} type="video/mp4"/></video>)}
+          {WEEKDAY_HERO_VIDEOS.map((video,index)=><video key={video.key} ref={element=>{heroVideoRefs.current[index]=element}} className={`hero-weekday-video${index===heroVideoIndex?' is-active':''}`} muted autoPlay playsInline loop preload={index===heroVideoIndex?'auto':'metadata'} poster={HERO_VIDEO_POSTER} onCanPlay={event=>{if(index===heroVideoIndex){event.currentTarget.muted=true;event.currentTarget.play().catch(()=>{})}}}><source src={HERO_VIDEO_MEDIA+video.mp4} type="video/mp4"/><source src={HERO_VIDEO_MEDIA+video.webm} type="video/webm"/></video>)}
         </div>
       </section>
       <section id="about" className="who-we-are section-pad" aria-labelledby="who-we-are-title"><div className="who-we-are-label"><span className="rule"></span><p className="eyebrow">WHO WE ARE</p><span className="who-we-are-location">Karachi · Pakistan</span></div><div className="who-we-are-content"><h2 id="who-we-are-title">Furniture first. Interiors made around you.</h2><p>Our experience in this field dates back to before 1985. Today, AA Associate designs and makes custom sofas and furniture, bringing that experience to residential, office and commercial interiors—from planning and joinery through to installation.</p><a className="text-link" href={SITE_ROUTES.about} onClick={event=>{event.preventDefault();openInfoPage('about')}}>Explore our services <ArrowUpRight size={16}/></a></div></section><section className="trust-strip section-pad compact-trust-strip"><p>Built around your brief</p><div><span><Sofa size={17} strokeWidth={1.7} aria-hidden="true"/>Custom sofas</span><span><Hammer size={17} strokeWidth={1.7} aria-hidden="true"/>Furniture making</span><span><HardHat size={17} strokeWidth={1.7} aria-hidden="true"/>Interior execution</span></div></section>
