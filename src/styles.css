@@ -1609,11 +1609,40 @@
   margin: 0;
   text-decoration: none;
 }
-.footer-update-stamp {
-  font-size: 6.5px !important;
+/* Deployment timestamp lives in the NoorGee WebMaster link tooltip.
+   Styled bubble shows on hover/focus; title attribute keeps it accessible. */
+.footer-compact small a {
+  position: relative;
+}
+.footer-compact small a[data-stamp]::after {
+  content: attr(data-stamp);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(2px);
+  padding: 6px 10px;
+  background: #242321;
+  color: #f5f2eb;
+  font-size: 11px;
+  font-weight: 400;
   letter-spacing: .02em;
-  opacity: .72;
+  line-height: 1.4;
   white-space: nowrap;
+  box-shadow: 0 10px 24px rgba(36,35,33,.25);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .15s ease, transform .15s ease, visibility .15s ease;
+  z-index: 40;
+}
+.footer-compact small a[data-stamp]:hover::after,
+.footer-compact small a[data-stamp]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-compact small a[data-stamp]::after { transition: none; }
 }
 .footer-compact nav button {
   text-align: left;
