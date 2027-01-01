@@ -69,6 +69,7 @@ function App(){
   const [scrolled,setScrolled]=useState(false)
   const [heroSlide,setHeroSlide]=useState(0)
   const [heroVideoIndex,setHeroVideoIndex]=useState(()=>new Date().getDay())
+  const heroVideoManualRef=useRef(false)
   const heroVideoRefs=useRef([])
   const [contactOpen,setContactOpen]=useState(false)
   const [infoPage,setInfoPage]=useState('')
@@ -130,7 +131,7 @@ function App(){
   useEffect(()=>{ if(window.location.pathname==='/projects.html'||window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; const timer=window.setInterval(()=>setHeroSlide(slide=>(slide+1)%3),6500); return()=>window.clearInterval(timer) },[])
   useEffect(()=>{
     if(!HERO_VIDEO_ENABLED)return
-    const timer=window.setInterval(()=>setHeroVideoIndex(new Date().getDay()),60*1000)
+    const timer=window.setInterval(()=>{if(!heroVideoManualRef.current)setHeroVideoIndex(new Date().getDay())},60*1000)
     return()=>window.clearInterval(timer)
   },[])
   useEffect(()=>{
@@ -238,6 +239,10 @@ function App(){
         <div className="hero-background-media" aria-hidden="true">
           {WEEKDAY_HERO_VIDEOS.map((video,index)=><video key={video.key} ref={element=>{heroVideoRefs.current[index]=element}} className={`hero-weekday-video${index===heroVideoIndex?' is-active':''}`} muted autoPlay playsInline loop preload={index===heroVideoIndex?'auto':'metadata'} poster={HERO_VIDEO_POSTER} onCanPlay={event=>{if(index===heroVideoIndex){event.currentTarget.muted=true;event.currentTarget.play().catch(()=>{})}}}><source src={HERO_VIDEO_MEDIA+video.mp4} type="video/mp4"/><source src={HERO_VIDEO_MEDIA+video.webm} type="video/webm"/></video>)}
         </div>
+        <nav className="hero-weekday-bar" aria-label="Preview hero video by weekday">
+          <span className="hero-weekday-bar-handle" aria-hidden="true">‹</span>
+          {WEEKDAY_HERO_VIDEOS.map((video,index)=><button key={video.key} type="button" className={index===heroVideoIndex?'is-active':''} aria-pressed={index===heroVideoIndex} title={video.label} aria-label={`Play ${video.label} hero video`} onClick={()=>{heroVideoManualRef.current=true;setHeroVideoIndex(index)}}>{video.label.slice(0,3)}</button>)}
+        </nav>
       </section>
       <section id="about" className="who-we-are section-pad" aria-labelledby="who-we-are-title"><div className="who-we-are-label"><span className="rule"></span><p className="eyebrow">WHO WE ARE</p><span className="who-we-are-location">Karachi · Pakistan</span></div><div className="who-we-are-content"><h2 id="who-we-are-title">Furniture first. Interiors made around you.</h2><p>Our experience in this field dates back to before 1985. Today, AA Associate designs and makes custom sofas and furniture, bringing that experience to residential, office and commercial interiors—from planning and joinery through to installation.</p><a className="text-link" href={SITE_ROUTES.about} onClick={event=>{event.preventDefault();openInfoPage('about')}}>Explore our services <ArrowUpRight size={16}/></a></div></section><section className="trust-strip section-pad compact-trust-strip"><p>Built around your brief</p><div><span><Sofa size={17} strokeWidth={1.7} aria-hidden="true"/>Custom sofas</span><span><Hammer size={17} strokeWidth={1.7} aria-hidden="true"/>Furniture making</span><span><HardHat size={17} strokeWidth={1.7} aria-hidden="true"/>Interior execution</span></div></section>
       <ServiceSection onContact={openContact}/>

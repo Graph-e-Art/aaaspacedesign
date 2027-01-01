@@ -2177,3 +2177,14 @@
     transition: none;
   }
 }
+
+/* Hidden weekday hero preview bar: tucked at the right edge of the hero,
+   revealed when the cursor (or keyboard focus) reaches it. Default hero
+   video stays today's; clicking a day plays that day's video. */
+.hero-weekday-bar{position:absolute;top:50%;right:0;z-index:5;display:flex;flex-direction:column;gap:4px;padding:10px 8px 10px 18px;background:rgba(20,19,18,.72);backdrop-filter:blur(8px);border-radius:14px 0 0 14px;transform:translate(calc(100% - 14px),-50%);opacity:.55;transition:transform .35s ease,opacity .35s ease}
+.hero-weekday-bar:hover,.hero-weekday-bar:focus-within{transform:translate(0,-50%);opacity:1}
+.hero-weekday-bar-handle{position:absolute;left:3px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.85);font-size:15px;line-height:1;pointer-events:none}
+.hero-weekday-bar button{min-width:44px;padding:6px 8px;border-radius:9px;color:rgba(255,255,255,.78);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:background .2s ease,color .2s ease}
+.hero-weekday-bar button:hover{background:rgba(255,255,255,.16);color:#fff}
+.hero-weekday-bar button.is-active{background:#c8102e;color:#fff}
+@media(max-width:900px){.hero-weekday-bar{padding:8px 6px 8px 16px}.hero-weekday-bar button{min-width:40px;padding:5px 6px;font-size:11px}}
