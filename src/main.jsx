@@ -240,7 +240,7 @@ function App(){
           {WEEKDAY_HERO_VIDEOS.map((video,index)=><video key={video.key} ref={element=>{heroVideoRefs.current[index]=element}} className={`hero-weekday-video${index===heroVideoIndex?' is-active':''}`} muted autoPlay playsInline loop preload={index===heroVideoIndex?'auto':'metadata'} poster={HERO_VIDEO_POSTER} onCanPlay={event=>{if(index===heroVideoIndex){event.currentTarget.muted=true;event.currentTarget.play().catch(()=>{})}}}><source src={HERO_VIDEO_MEDIA+video.mp4} type="video/mp4"/><source src={HERO_VIDEO_MEDIA+video.webm} type="video/webm"/></video>)}
         </div>
         <nav className="hero-weekday-bar" aria-label="Preview hero video by weekday">
-          <span className="hero-weekday-bar-handle" aria-hidden="true">‹</span>
+          <span className="hero-weekday-bar-handle" aria-hidden="true">›</span>
           {WEEKDAY_HERO_VIDEOS.map((video,index)=><button key={video.key} type="button" className={index===heroVideoIndex?'is-active':''} aria-pressed={index===heroVideoIndex} title={video.label} aria-label={`Play ${video.label} hero video`} onClick={()=>{heroVideoManualRef.current=true;setHeroVideoIndex(index)}}>{video.label.slice(0,3)}</button>)}
         </nav>
       </section>
