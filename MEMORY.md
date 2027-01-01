@@ -161,7 +161,7 @@ Indexed by `Date.getDay()` (Sunday = `0`). Prefix `HERO_VIDEO_MEDIA = '/media/'`
 | 1 | Monday | Bedroom Furniture | `hero-weekday/monday-bedroom.{mp4,webm}` |
 | 2 | Tuesday | AA Hero House | `hero-weekday/tuesday-aa-hero-house.{mp4,webm}` |
 | 3 | Wednesday | Drawing Room | `hero-weekday/wednesday-drawing-room.{mp4,webm}` |
-| 4 | Thursday | United Gypsum | `hero-weekday/thursday-united-gypsum.{mp4,webm}` |
+| 4 | Thursday | Charcoal House | `hero-weekday/thursday-charcoal-house.{mp4,webm}` |
 | 5 | Friday | AA Hero Sofa Blue | `hero-weekday/friday-aa-hero-sofa-blue.{mp4,webm}` |
 | 6 | Saturday | Office Table | `hero-weekday/saturday-office-table.{mp4,webm}` |
 

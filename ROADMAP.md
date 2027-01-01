@@ -18,7 +18,7 @@ The browser uses Sunday-first indexing (`Date.getDay()`: Sunday = 0). The source
 | Monday | Bedroom Furniture | 00:04–00:09 | `/media/hero-weekday/monday-bedroom.mp4` | `/media/hero-weekday/monday-bedroom.webm` |
 | Tuesday | AA Hero House | 00:03–00:08 | `/media/hero-weekday/tuesday-aa-hero-house.mp4` | `/media/hero-weekday/tuesday-aa-hero-house.webm` |
 | Wednesday | Drawing Room | 00:02–00:07 | `/media/hero-weekday/wednesday-drawing-room.mp4` | `/media/hero-weekday/wednesday-drawing-room.webm` |
-| Thursday | United Gypsum | 00:04–00:09 | `/media/hero-weekday/thursday-united-gypsum.mp4` | `/media/hero-weekday/thursday-united-gypsum.webm` |
+| Thursday | Charcoal House | 00:00–00:12 | `/media/hero-weekday/thursday-charcoal-house.mp4` | `/media/hero-weekday/thursday-charcoal-house.webm` |
 | Friday | AA Hero Sofa Blue | 00:02–00:07 | `/media/hero-weekday/friday-aa-hero-sofa-blue.mp4` | `/media/hero-weekday/friday-aa-hero-sofa-blue.webm` |
 | Saturday | Office Table | 00:16–00:21 | `/media/hero-weekday/saturday-office-table.mp4` | `/media/hero-weekday/saturday-office-table.webm` |
 

@@ -23,7 +23,7 @@ const WEEKDAY_HERO_VIDEOS=[
   {key:'monday',label:'Monday',mp4:'hero-weekday/monday-bedroom.mp4',webm:'hero-weekday/monday-bedroom.webm'},
   {key:'tuesday',label:'Tuesday',mp4:'hero-weekday/tuesday-aa-hero-house.mp4',webm:'hero-weekday/tuesday-aa-hero-house.webm'},
   {key:'wednesday',label:'Wednesday',mp4:'hero-weekday/wednesday-drawing-room.mp4',webm:'hero-weekday/wednesday-drawing-room.webm'},
-  {key:'thursday',label:'Thursday',mp4:'hero-weekday/thursday-united-gypsum.mp4',webm:'hero-weekday/thursday-united-gypsum.webm'},
+  {key:'thursday',label:'Thursday',mp4:'hero-weekday/thursday-charcoal-house.mp4',webm:'hero-weekday/thursday-charcoal-house.webm'},
   {key:'friday',label:'Friday',mp4:'hero-weekday/friday-aa-hero-sofa-blue.mp4',webm:'hero-weekday/friday-aa-hero-sofa-blue.webm'},
   {key:'saturday',label:'Saturday',mp4:'hero-weekday/saturday-office-table.mp4',webm:'hero-weekday/saturday-office-table.webm'},
 ]
