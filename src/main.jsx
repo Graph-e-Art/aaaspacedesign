@@ -19,13 +19,13 @@ const HERO_VIDEO_ENABLED=true
 const HERO_VIDEO_POSTER=A+'media/aa-associate-hero-poster.jpg'
 const HERO_VIDEO_MEDIA='/media/'
 const WEEKDAY_HERO_VIDEOS=[
-  {key:'sunday',label:'Sunday',mp4:'hero-weekday/sunday-green-chair.mp4',webm:'hero-weekday/sunday-green-chair.webm'},
-  {key:'monday',label:'Monday',mp4:'hero-weekday/monday-bedroom.mp4',webm:'hero-weekday/monday-bedroom.webm'},
-  {key:'tuesday',label:'Tuesday',mp4:'hero-weekday/tuesday-aa-hero-house.mp4',webm:'hero-weekday/tuesday-aa-hero-house.webm'},
-  {key:'wednesday',label:'Wednesday',mp4:'hero-weekday/wednesday-drawing-room.mp4',webm:'hero-weekday/wednesday-drawing-room.webm'},
-  {key:'thursday',label:'Thursday',mp4:'hero-weekday/thursday-charcoal-house.mp4',webm:'hero-weekday/thursday-charcoal-house.webm'},
-  {key:'friday',label:'Friday',mp4:'hero-weekday/friday-aa-hero-sofa-blue.mp4',webm:'hero-weekday/friday-aa-hero-sofa-blue.webm'},
-  {key:'saturday',label:'Saturday',mp4:'hero-weekday/saturday-office-table.mp4',webm:'hero-weekday/saturday-office-table.webm'},
+  {key:'sunday',label:'Sunday',symbol:'☉',mp4:'hero-weekday/sunday-green-chair.mp4',webm:'hero-weekday/sunday-green-chair.webm'},
+  {key:'monday',label:'Monday',symbol:'☾',mp4:'hero-weekday/monday-bedroom.mp4',webm:'hero-weekday/monday-bedroom.webm'},
+  {key:'tuesday',label:'Tuesday',symbol:'♂',mp4:'hero-weekday/tuesday-aa-hero-house.mp4',webm:'hero-weekday/tuesday-aa-hero-house.webm'},
+  {key:'wednesday',label:'Wednesday',symbol:'☿',mp4:'hero-weekday/wednesday-drawing-room.mp4',webm:'hero-weekday/wednesday-drawing-room.webm'},
+  {key:'thursday',label:'Thursday',symbol:'♃',mp4:'hero-weekday/thursday-charcoal-house.mp4',webm:'hero-weekday/thursday-charcoal-house.webm'},
+  {key:'friday',label:'Friday',symbol:'♀',mp4:'hero-weekday/friday-aa-hero-sofa-blue.mp4',webm:'hero-weekday/friday-aa-hero-sofa-blue.webm'},
+  {key:'saturday',label:'Saturday',symbol:'♄',mp4:'hero-weekday/saturday-office-table.mp4',webm:'hero-weekday/saturday-office-table.webm'},
 ]
 const CLIENT_FALLBACK = ['Move n Pick Hotel', 'Sanober Yasir Salon', 'Bank Islami', 'Classic Ink', 'Uniferoz', 'Efroze Pharma', 'Askari Life Insurance', 'United Gypsum', 'Marriott Hotels & Resorts', 'Ambiace Boutique Art Hotel', 'Reko Diq Mining Company', 'Al Fauz Travel Agency', 'the Owis Nest Restaurant', 'Karachi Paint House', 'Hongshao Restaurant', 'Artibe BPO', 'Raqami Islamic Digital bank', 'Lucky Cement', 'Fecto Cement', 'Efro Tech', "Gerry's Danata", 'International Brand Limited', 'BMS Associates', '300+ Residential Projects'].map((name,index)=>({id:null,name,slug:`preview-${index}`,project_count:0}))
 const driveAsset=(name)=>A+'drive-gallery/selected/'+name
@@ -241,7 +241,7 @@ function App(){
         </div>
         <nav className="hero-weekday-bar" aria-label="Preview hero video by weekday">
           <span className="hero-weekday-bar-handle" aria-hidden="true">›</span>
-          {WEEKDAY_HERO_VIDEOS.map((video,index)=><button key={video.key} type="button" className={index===heroVideoIndex?'is-active':''} aria-pressed={index===heroVideoIndex} title={video.label} aria-label={`Play ${video.label} hero video`} onClick={()=>{heroVideoManualRef.current=true;setHeroVideoIndex(index)}}>{video.label.slice(0,3)}</button>)}
+          {WEEKDAY_HERO_VIDEOS.map((video,index)=><button key={video.key} type="button" className={index===heroVideoIndex?'is-active':''} aria-pressed={index===heroVideoIndex} title={video.label} aria-label={`Play ${video.label} hero video`} onClick={()=>{heroVideoManualRef.current=true;setHeroVideoIndex(index)}}><span className="hero-weekday-symbol" aria-hidden="true">{video.symbol}</span></button>)}
         </nav>
       </section>
       <section id="about" className="who-we-are section-pad" aria-labelledby="who-we-are-title"><div className="who-we-are-label"><span className="rule"></span><p className="eyebrow">WHO WE ARE</p><span className="who-we-are-location">Karachi · Pakistan</span></div><div className="who-we-are-content"><h2 id="who-we-are-title">Furniture first. Interiors made around you.</h2><p>Our experience in this field dates back to before 1985. Today, AA Associate designs and makes custom sofas and furniture, bringing that experience to residential, office and commercial interiors—from planning and joinery through to installation.</p><a className="text-link" href={SITE_ROUTES.about} onClick={event=>{event.preventDefault();openInfoPage('about')}}>Explore our services <ArrowUpRight size={16}/></a></div></section><section className="trust-strip section-pad compact-trust-strip"><p>Built around your brief</p><div><span><Sofa size={17} strokeWidth={1.7} aria-hidden="true"/>Custom sofas</span><span><Hammer size={17} strokeWidth={1.7} aria-hidden="true"/>Furniture making</span><span><HardHat size={17} strokeWidth={1.7} aria-hidden="true"/>Interior execution</span></div></section>
