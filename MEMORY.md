@@ -232,6 +232,13 @@ Future models MUST know these so they don't act on outdated docs:
 
 Append newest entries at the top so the next model immediately sees what happened last.
 
+### 2027-01-02 — Weekday hero selector planetary symbols
+- **Base/code commit:** `7dbd3e5` on `main-g247` (`Replace weekday hero labels with planetary symbols`)
+- **Changes made:** Replaced the weekday abbreviations in the hero-video selector with classical astronomical symbols: Sunday `☉`, Monday `☾`, Tuesday `♂`, Wednesday `☿`, Thursday `♃`, Friday `♀`, Saturday `♄`. Kept the full English day in each button's native `title` tooltip and accessible `aria-label`; video schedule and selection behavior are unchanged. Added a symbol-font sizing rule and regenerated tracked production outputs (`assets/index-2.js`, `assets/index-2.css`, `index.html`, `projects.html`, `dist/index.html`; cache key `83db356dc843`).
+- **Verification run:** `pnpm install --frozen-lockfile` and `pnpm run build` succeeded; `node --test admin/project-media-preview.test.js src/projectThumbnailData.test.js` → **12/12 passed**; both existing JS syntax checks passed; built-output checks found all seven symbols and all day names plus the selector style; `git diff --check` passed.
+- **Push/Deploy status:** Code commit `7dbd3e5` pushed to `origin/main-g247`; DirectAdmin/cPanel deployment has not been triggered or confirmed.
+- **Next steps:** In cPanel Git Version Control, update/pull `main-g247` and deploy HEAD `7dbd3e5`; verify the seven symbol buttons and weekday hover tooltips on the live homepage.
+
 ### 2026-12-30 — Contact modal redesign (Option A: Editorial Studio Brief)
 - **Base commit:** `d92b3d9` on `main-g247`
 - **Changes made:**
